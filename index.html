@@ -152,6 +152,8 @@ dialog button{padding:9px 14px;margin-top:14px}
     <div><h3><label for="pSide">📍 Position</label></h3><select id="pSide"><option value="gauche">À gauche</option><option value="centre">Au centre</option><option value="droite">À droite</option></select></div>
     <div><h3><label for="pShow">👉 Il montre</label></h3><select id="pShow"><option value="presente">Présente votre texte</option><option value="pointe">Pointe vers le texte</option><option value="image">Présente une image</option></select></div>
   </div>
+  <h3><label for="pType">🖼 Mes personnages : cadrage</label></h3>
+  <select id="pType"><option value="buste">Buste (tête et épaules)</option><option value="pied">En pied (corps entier)</option></select>
   <div class="hint" id="presInfo" aria-live="polite"></div>
 
   <h3>🧩 Ajouter des éléments <small>(optionnel)</small></h3>
@@ -228,7 +230,7 @@ const STYLES = {
   impact:{font:'Impact,"Arial Narrow",system-ui,sans-serif',it:'',w:900}
 };
 let cfg = {text:'Voulez-vous une robe ?\nAvez-vous besoin d\'un pantalon ?\nCherchez-vous de belles chaussures ?\nTout est disponible chez nous !',
-  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie',presenter:0,pSide:'droite',pShow:'pointe'};
+  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie',presenter:0,pSide:'droite',pShow:'pointe',pType:'buste'};
 let phrases = [], photos = [], logo = null, music = null, musicName = '';
 let t = 0, playing = true, muted = false, exporting = false, video = null, last = performance.now();
 let ac = null, src = null;
@@ -286,16 +288,32 @@ function drawBoard(g,o,u,S,T){
     g.restore();
   }
 }
-/* personnage importé (PNG) : animé avec respiration, rebond, balancement */
+/* portrait importé (photo réaliste) : la tête bouge indépendamment du corps, lumière de studio */
+function headOf(p, cut){
+  if (p.hk === cut) return p.hc;
+  const im = p.img, sh = Math.min(im.height, Math.round(im.height*(cut + .05)));
+  const c = document.createElement('canvas'); c.width = im.width; c.height = sh; const x = c.getContext('2d');
+  x.drawImage(im,0,0,im.width,sh,0,0,im.width,sh);
+  const gr = x.createLinearGradient(0,0,0,sh); gr.addColorStop(0,'#000'); gr.addColorStop(Math.max(0,1 - im.height*.05/sh),'#000'); gr.addColorStop(1,'rgba(0,0,0,0)');
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = gr; x.fillRect(0,0,im.width,sh);
+  p.hk = cut; p.hc = c; return c;
+}
 function drawImagePresenter(g, p, o){
-  const u = o.u, T = o.time, im = p.img, h = 125*u, w = im.width*h/im.height;
-  const talk = o.talk ? Math.sin(T*12)*.007 : 0;
+  const u = o.u, T = o.time, im = p.img, full = cfg.pType==='pied', cut = full ? .17 : .40;
+  const h = (full ? 112 : 125)*u, w = im.width*h/im.height, dir = o.mirror ? 1 : -1, pt = o.point || 0;
+  const nod = o.talk ? (Math.sin(T*9) + Math.sin(T*5.3)*.6)*.5 : 0;
+  const head = headOf(p,cut), hh = head.height*h/im.height, neckY = -h + h*cut;
   g.save(); g.translate(o.x,o.y);
-  g.rotate(Math.sin(T*1.8)*.012 + (o.point||0)*.04*(o.mirror ? 1 : -1));
-  g.translate(0, Math.sin(T*2.4)*.6*u - (o.hop||0)*u);
-  g.scale(1 + talk, 1 - talk + Math.sin(T*2.4)*.004);
-  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 22; g.shadowOffsetY = 6;
-  g.drawImage(im,-w/2,-h,w,h);
+  const gl = g.createRadialGradient(0,-h*.6,0,0,-h*.6,h*.75); gl.addColorStop(0,'rgba(255,255,255,.22)'); gl.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = gl; g.fillRect(-h,-h*1.4,2*h,1.6*h);
+  g.rotate(Math.sin(T*.9)*.006 + pt*.035*dir);
+  g.translate(pt*3*u*dir, Math.sin(T*2.4)*.5*u - (o.hop||0)*u); g.scale(1, 1 + Math.sin(T*2.4)*.005);
+  g.shadowColor = 'rgba(168,85,247,.55)'; g.shadowBlur = 26; g.shadowOffsetY = 0;
+  const sy = im.height*cut;
+  g.drawImage(im,0,sy,im.width,im.height-sy,-w/2,neckY,w,h-h*cut);
+  g.save(); g.translate(Math.sin(T*1.1)*.6*u, nod*.5*u); g.translate(0,neckY);
+  g.rotate(Math.sin(T*1.3)*.018 + Math.sin(T*.7+1)*.01 + nod*.012 + pt*.03*dir); g.translate(0,-neckY);
+  g.drawImage(head,-w/2,-h,w,hh); g.restore();
   g.restore();
   if (o.board){ g.save(); g.translate(o.x,o.y); drawBoard(g,o,u,1,T); g.restore(); }
 }
@@ -603,7 +621,7 @@ function update(){
   $('media').textContent = `${photos.length} photo(s) · ${logo?'logo ajouté':'aucun logo'} · ${musicName||'aucune musique'}`;
 }
 function changed(){ update(); dirty(); try{ localStorage.setItem('vidpro', JSON.stringify(cfg)); }catch(e){} }
-const FIELDS = ['text','format','dur','style','quality','brand','cta','photoMode','bgDur','bgAnim','pSide','pShow'];
+const FIELDS = ['text','format','dur','style','quality','brand','cta','photoMode','bgDur','bgAnim','pSide','pShow','pType'];
 function fill(){
   FIELDS.forEach(f => $(f).value = cfg[f]); $('ctaAll').checked = cfg.ctaAll;
   const fx = document.querySelector('[data-el=fx]'); fx.classList.toggle('on',cfg.fx); fx.setAttribute('aria-pressed',cfg.fx);
@@ -635,17 +653,40 @@ document.querySelectorAll('.pf').forEach(b => b.onclick = () => {
 });
 $('addPres').onclick = () => $('fPres').click();
 $('fPres').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
+  const files = [...e.target.files]; e.target.value = ''; let note = null;
   for (const f of files){
     if (custom.length >= 8) break;
     try{
       const im = await loadImg(f), k = Math.min(1, 1400/im.height), c = document.createElement('canvas');
       c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      custom.push({name:f.name.replace(/\.[^.]+$/,'').slice(0,12), cat:'custom', img:c});
+      const r = cutout(c);
+      custom.push({name:f.name.replace(/\.[^.]+$/,'').slice(0,12), cat:'custom', img:r.canvas});
+      note = r.bg ? ['Fond retiré automatiquement', 'Vérifiez le contour dans l\'aperçu. Pour un résultat parfait, utilisez un PNG sans fond.'] : r.opaque ? ['Cette image a un fond', 'Le personnage apparaîtra dans un rectangle. Utilisez un PNG sans fond ou une image sur fond uni (vert, blanc, gris).'] : null;
     }catch(err){ say('Image illisible', f.name); }
   }
-  if (custom.length){ cfg.presenter = PRESENTERS.length + custom.length - 1; changed(); buildPres(); }
+  if (custom.length){ cfg.presenter = PRESENTERS.length + custom.length - 1; changed(); buildPres(); if (note) say(note[0], note[1]); }
 };
+function cutout(c){
+  const g = c.getContext('2d'), W = c.width, H = c.height, d = g.getImageData(0,0,W,H), px = d.data;
+  let clear = 0; for (let i = 3; i < px.length; i += 4*97) if (px[i] < 250) clear++;
+  const opaque = !clear; let bg = false;
+  if (opaque){
+    const at = (x,y) => (y*W + x)*4, ref = [px[0],px[1],px[2]];
+    const near = (i,t) => Math.abs(px[i]-ref[0]) + Math.abs(px[i+1]-ref[1]) + Math.abs(px[i+2]-ref[2]) < t;
+    if ([at(W-1,0),at(0,H-1),at(W-1,H-1)].every(i => near(i,60))){
+      const seen = new Uint8Array(W*H), q = new Int32Array(W*H); let qh = 0, qt = 0;
+      const push = (x,y) => { if (x<0 || y<0 || x>=W || y>=H) return; const k = y*W + x; if (seen[k] || !near(k*4,70)) return; seen[k] = 1; q[qt++] = k; };
+      for (let x=0;x<W;x++){ push(x,0); push(x,H-1); } for (let y=0;y<H;y++){ push(0,y); push(W-1,y); }
+      while (qh < qt){ const k = q[qh++], x = k % W, y = (k-x)/W; px[k*4+3] = 0; push(x+1,y); push(x-1,y); push(x,y+1); push(x,y-1); }
+      g.putImageData(d,0,0); bg = true;
+    }
+  }
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (px[(y*W+x)*4+3] > 20){ if (x<x0) x0 = x; if (x>x1) x1 = x; if (y<y0) y0 = y; if (y>y1) y1 = y; }
+  if (x1 <= x0 || y1 <= y0) return {canvas:c, bg, opaque};
+  const o = document.createElement('canvas'); o.width = x1-x0+1; o.height = y1-y0+1; o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+  return {canvas:o, bg, opaque};
+}
 function drawPreview(sec){
   const c = $('pv'), g = c.getContext('2d'), p = allP()[cfg.presenter], loc = sec % 4, u = 2.35;
   g.setTransform(1,0,0,1,0,0); g.globalAlpha = 1;
