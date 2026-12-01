@@ -98,6 +98,18 @@ dialog button{padding:9px 14px;margin-top:14px}
 .pvinfo i{position:absolute;right:12px;top:30px;font-style:normal;color:#4ade80}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .two h3{font-size:13px}
+input[type=number]{width:100%;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:9px}
+.cbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cbtns button{padding:8px 12px;font-size:12px}
+#cast{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+.crow{display:grid;grid-template-columns:48px 1fr auto;gap:8px 10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:#131138}
+.crow canvas{width:44px;height:44px;border-radius:8px;display:block}
+.crow .nm{font-weight:700;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .del{padding:6px 10px}
+.crow .ctl{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.crow .ctl label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.crow .txt{grid-column:1/-1}
+.crow.miss{opacity:.6}
 @media(max-width:1150px){.grid{grid-template-columns:1fr}.right{order:-1}}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}.bar{flex-wrap:wrap;gap:8px}.actions{flex-wrap:wrap}aside{padding:12px;border-right:0}.logo,.tip{display:none}nav{flex-direction:row;overflow-x:auto}nav button{white-space:nowrap;padding:10px 12px}main{padding:16px}.four{grid-template-columns:repeat(2,1fr)}.six{grid-template-columns:repeat(3,1fr)}.three,.badges{grid-template-columns:1fr}.head{flex-wrap:wrap}}
 </style>
@@ -155,6 +167,15 @@ dialog button{padding:9px 14px;margin-top:14px}
   <h3><label for="pType">🖼 Mes personnages : cadrage</label></h3>
   <select id="pType"><option value="buste">Buste (tête et épaules)</option><option value="pied">En pied (corps entier)</option></select>
   <div class="hint" id="presInfo" aria-live="polite"></div>
+
+  <h3>👥 Scène : plusieurs présentateurs <small>(jusqu'à 10, chacun avec son texte)</small></h3>
+  <div class="hint"><span>Cliquez sur une vignette ci-dessus, puis sur « Ajouter à la scène ». Réglez ensuite pour chacun : position, début, durée et texte.</span></div>
+  <div class="cbtns">
+    <button id="castAdd">＋ Ajouter à la scène</button><button id="castAll">＋ Tous</button>
+    <button id="castSeq">⏭ L'un après l'autre</button><button id="castTog">⏺ Tous ensemble</button><button id="castClr">🗑 Vider</button>
+  </div>
+  <div id="cast"></div>
+  <div class="hint" id="castInfo" aria-live="polite"></div>
 
   <h3>🧩 Ajouter des éléments <small>(optionnel)</small></h3>
   <div class="six">
@@ -230,7 +251,7 @@ const STYLES = {
   impact:{font:'Impact,"Arial Narrow",system-ui,sans-serif',it:'',w:900}
 };
 let cfg = {text:'Voulez-vous une robe ?\nAvez-vous besoin d\'un pantalon ?\nCherchez-vous de belles chaussures ?\nTout est disponible chez nous !',
-  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie',presenter:0,pSide:'droite',pShow:'pointe',pType:'buste'};
+  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie',presenter:0,pSide:'droite',pShow:'pointe',pType:'buste',cast:[]};
 let phrases = [], photos = [], logo = null, music = null, musicName = '';
 let t = 0, playing = true, muted = false, exporting = false, video = null, last = performance.now();
 let ac = null, src = null;
@@ -314,6 +335,46 @@ function drawImagePresenter(g, p, o){
 }
 function drawPresenter(g, p, o){ if (p.img) drawImagePresenter(g,p,o); }
 
+/* ---------- Scène : plusieurs présentateurs ---------- */
+/* liste des présentateurs de la scène (ou, sans scène, le présentateur choisi pendant toute la vidéo) */
+function castList(half){
+  const T = total(), all = allP();
+  if (!cfg.cast.length){
+    const p = all[cfg.presenter];
+    return p ? [{p, side: half ? 'gauche' : cfg.pSide, show:cfg.pShow, start:0, end:T, text:'', lane:0, nl:1}] : [];
+  }
+  const out = [];
+  cfg.cast.forEach(c => {
+    const p = all.find(x => x.name === c.n); if (!p) return;
+    const d = +c.dur || 0, start = Math.max(0, +c.start || 0);
+    out.push({p, side: half ? 'gauche' : c.side, show:cfg.pShow, start, end: d > 0 ? start + d : T,
+      text:String(c.text || '').replace(/\*/g,'').trim(), lane:0, nl:1});
+  });
+  /* deux présentateurs du même côté en même temps : ils se placent côte à côte (voies) */
+  ['gauche','centre','droite'].forEach(side => {
+    const g = out.filter(e => e.side === side).sort((a,b) => a.start - b.start), ends = [];
+    g.forEach(e => { let l = ends.findIndex(x => x <= e.start + 1e-6); if (l < 0) l = ends.length; ends[l] = e.end; e.lane = l; });
+    g.forEach(e => e.nl = ends.length);
+  });
+  return out;
+}
+/* bulle de texte propre à un présentateur */
+function drawBubble(g, W, H, time){
+  const e = g.e, lt = time - e.start - .35, ex = clamp((e.end - time - .1)/.3);
+  if (!e.text || lt <= 0 || ex <= 0) return;
+  const m = MODELS[cfg.model], bw = Math.min(W*.4, Math.max(W*.2, g.hw*2.1));
+  const L = layout(e.text, Math.round(Math.max(26, W*(W > H ? .021 : .03))), bw-56, 3);
+  const lh = L.size*1.2, bh = L.lines.length*lh + 34;
+  const bx = Math.max(bw/2+20, Math.min(W-bw/2-20, g.x)), top = H - 30 - bh - e.lane*(bh+16), k = Math.max(0, back(lt/.5));
+  ctx.save(); ctx.globalAlpha = ex; ctx.translate(bx, top+bh); ctx.scale(k,k); ctx.translate(0,-bh);
+  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.roundRect(-bw/2,0,bw,bh,24); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.save(); ctx.clip(); ctx.fillStyle = m.band; ctx.fillRect(-bw/2,0,14,bh); ctx.restore();
+  ctx.fillStyle = '#12091f'; ctx.font = L.font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  L.lines.forEach((ln,j) => ctx.fillText(ln, 7, 17 + lh*(j+.5)));
+  ctx.restore();
+}
+
 /* ---------- Dessin ---------- */
 function layout(text, size, maxW, maxLines){
   const s = STYLES[cfg.style]; let lines;
@@ -395,19 +456,29 @@ function draw(time){
   }
 
   /* zone de texte */
-  const pr = allP()[cfg.presenter] || null;
-  const onRight = !half && cfg.pSide==='droite', centre = !half && cfg.pSide==='centre', stack = !!pr && (!wide || centre);
-  const pph = !pr ? 0 : stack ? H*(wide ? .46 : H/W>1.5 ? .22 : .26) : H*(half ? .5 : .64);
-  const pHalf = pr && pr.img ? pr.img.width/pr.img.height*(cfg.pType==='pied' && !pr.cut ? 112 : 125)*(pph/100)*(pr.k||1)/2 : 0;
+  const cast = castList(half), nc = cast.length, pr = nc ? cast[0].p : null;
+  const sideOn = sd => cast.some(e => e.side === sd), hasC = sideOn('centre'), hasL = sideOn('gauche'), hasR = sideOn('droite');
+  /* taille, position et largeur de chaque présentateur */
+  const geom = ph0 => cast.map(e => {
+    const f = e.nl > 1 ? Math.max(.55, 1 - .22*(e.nl-1)) : 1, u = ph0*f/100;
+    const hw = e.p.img ? e.p.img.width/e.p.img.height*(cfg.pType==='pied' && !e.p.cut ? 112 : 125)*u*(e.p.k||1)/2 : 0;
+    let x = e.side==='centre' ? W/2 : wide ? (half ? W*.13 : (e.side==='droite' ? W*.845 : W*.155)) : (e.side==='droite' ? W*.77 : W*.23);
+    if (e.nl > 1) x += (e.lane - (e.nl-1)/2) * hw * 1.5;
+    if (hw && 2*hw+20 < W) x = Math.max(hw+10, Math.min(W-hw-10, x));   /* mains toujours visibles */
+    return {e, u, hw, x};
+  });
+  let stack = nc > 0 && (!wide || hasC);
+  let pph = !nc ? 0 : stack ? H*(wide ? .46 : H/W>1.5 ? .22 : .26) : H*(half ? .5 : .64);
+  let G = geom(pph);
   let cx = half ? W*.72 : W/2;
   let maxW = wide ? (half ? W*.48 : W*.8) : W*.86;
-  if (pr && wide && !half && !centre){
-    if (pHalf > W*.16){   /* personnage aux bras écartés : le texte prend la place restante */
-      const sx = onRight ? W-pHalf-10 : pHalf+10, a = onRight ? 60 : sx+pHalf+10, b = onRight ? sx-pHalf-10 : W-60;
-      cx = (a+b)/2; maxW = Math.min(W*.62, b-a);
-    } else { cx = onRight ? W*.36 : W*.64; maxW = W*.58; }
+  if (nc && wide && !half && !hasC){   /* le texte prend la place restante entre les présentateurs */
+    let lo = 60, hi = W-60;
+    G.forEach(g => { if (g.e.side==='gauche') lo = Math.max(lo, g.x + g.hw + 10); else hi = Math.min(hi, g.x - g.hw - 10); });
+    if (hi - lo < W*.36){ stack = true; pph = H*.46; G = geom(pph); }   /* trop serré : texte en haut, présentateurs en bas */
+    else { cx = (lo+hi)/2; maxW = Math.min(W*.62, hi-lo); }
   }
-  const base = wide ? (pr && !half ? (centre ? 70 : 105) : 125) : (pr ? (H/W>1.5 ? 84 : 72) : 112);
+  const base = wide ? (pr && !half ? (stack ? 70 : 105) : 125) : (pr ? (H/W>1.5 ? 84 : 72) : 112);
   const [a,b,c] = split(phrases[i]);
   const blocks = [];
   if (a) blocks.push({...layout(a, base, maxW, 3), kind:'white'});
@@ -463,15 +534,18 @@ function draw(time){
   ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 12;
   if (logo){ const k = Math.min(200/logo.width, 90/logo.height); ctx.drawImage(logo,x,top-logo.height*k/2,logo.width*k,logo.height*k); x += logo.width*k + 20; }
   ctx.font = `900 42px ${s.font}`; ctx.fillStyle = '#fff'; ctx.fillText(cfg.brand,x,top,W-x-40); ctx.restore();
-  /* présentateur */
-  if (pr){
-    const boardOn = cfg.pShow==='image' && !half, u2 = pph/100;
-    let px = centre ? W/2 : wide ? (half ? W*.13 : (onRight ? W*.845 : W*.155)) : (onRight ? W*.77 : W*.23);
-    if (pHalf && 2*pHalf+20 < W) px = Math.max(pHalf+10, Math.min(W-pHalf-10, px));   /* mains toujours visibles */
-    const shown = photos.length ? photos[Math.floor(time/bgSlot()) % photos.length] : null;
-    drawPresenter(ctx, pr, {u:u2, x:px, y:H + 2*u2 + (1-back(time/.9))*pph*1.15, time, mirror:!onRight,
-      talk: local > .25 && local < dur()-.25, hop: local < .45 ? Math.sin(local/.45*Math.PI)*2.2 : 0,
-      point: boardOn ? 0 : ease((local-.1)/.5)*leave*(cfg.pShow==='presente' ? .6 : 1), board:boardOn, img:shown, logo, brand:cfg.brand, font:s.font, c0:m.c[0], c1:m.c[1]});
+  /* présentateurs */
+  if (nc){
+    const bOn = cfg.pShow==='image' && !half, Tt = total();
+    const shownImg = photos.length ? photos[Math.floor(time/bgSlot()) % photos.length] : null;
+    const live = G.filter(g => time >= g.e.start && time < g.e.end);
+    live.forEach(g => {
+      const e = g.e, lt = time - e.start, ph = g.u*100, go = e.end < Tt - .01 ? ease((e.end - time)/.4) : 1;   /* sortie vers le bas */
+      drawPresenter(ctx, e.p, {u:g.u, x:g.x, y:H + 2*g.u + (1-back(lt/.9))*ph*1.15 + (1-go)*ph*1.3, time, mirror:!(e.side==='droite' && !half),
+        talk: e.text ? (lt > .35 && time < e.end - .1) : (local > .25 && local < dur()-.25), hop: local < .45 ? Math.sin(local/.45*Math.PI)*2.2 : 0,
+        point: bOn ? 0 : ease((local-.1)/.5)*leave*(e.show==='presente' ? .6 : 1), board:bOn, img:shownImg, logo, brand:cfg.brand, font:s.font, c0:m.c[0], c1:m.c[1]});
+    });
+    live.forEach(g => drawBubble(g, W, H, time));
   }
   /* transition */
   if (i && local < .35){ ctx.fillStyle = m.band; ctx.fillRect(W*ease(local/.35),0,W,H); }
@@ -517,7 +591,7 @@ function update(){
   document.querySelectorAll('.pres').forEach((el,n) => el.classList.toggle('on', n-1===cfg.presenter));
   const pr0 = allP()[cfg.presenter];
   $('pvName').textContent = pr0 ? pr0.name : '—';
-  $('presInfo').textContent = !pr0 ? 'Aucun présentateur : seul votre texte est affiché.'
+  $('presInfo').textContent = cfg.cast.length ? 'Mode scène : la position, le début, la durée et le texte se règlent pour chaque présentateur ci-dessous.' : !pr0 ? 'Aucun présentateur : seul votre texte est affiché.'
     : cfg.pShow==='image' ? (photos.length ? `${pr0.name} tient un panneau où défilent vos images.` : `${pr0.name} tient un panneau avec votre marque. Ajoutez des images pour qu'elles défilent dessus.`)
     : cfg.pShow==='presente' ? `${pr0.name} présente votre texte.` : `${pr0.name} pointe vers votre texte.`;
   const slot = bgSlot(), seen = Math.ceil(total()/slot);
@@ -525,12 +599,18 @@ function update(){
     : seen < photos.length ? `Seules les ${seen} premières images seront vues. Réduisez la durée par image ou ajoutez des phrases.`
     : `${photos.length} image(s), changement toutes les ${slot} s${photos.length < seen ? ', puis elles recommencent' : ''}.`;
   $('media').textContent = `${photos.length} photo(s) · ${logo?'logo ajouté':'aucun logo'} · ${musicName||'aucune musique'}`;
+  const T2 = total(), late = cfg.cast.filter(c => (+c.start || 0) >= T2).length;
+  $('castInfo').textContent = !cfg.cast.length ? 'Aucun présentateur dans la scène : le présentateur choisi ci-dessus apparaît seul pendant toute la vidéo.'
+    : `${cfg.cast.length} présentateur(s) dans la scène.` + (late ? ` ⚠ ${late} apparaît après la fin de la vidéo (${T2} s) : avancez son début ou ajoutez des phrases.` : '');
+  $('pSide').disabled = cfg.cast.length > 0;
 }
 function changed(){ update(); dirty(); try{ localStorage.setItem('vidpro', JSON.stringify(cfg)); }catch(e){} }
 const FIELDS = ['text','format','dur','style','quality','brand','cta','photoMode','bgDur','bgAnim','pSide','pShow','pType'];
 function fill(){
   FIELDS.forEach(f => $(f).value = cfg[f]); $('ctaAll').checked = cfg.ctaAll;
   const fx = document.querySelector('[data-el=fx]'); fx.classList.toggle('on',cfg.fx); fx.setAttribute('aria-pressed',cfg.fx);
+  if (!Array.isArray(cfg.cast)) cfg.cast = [];
+  cfg.cast = cfg.cast.filter(c => c && typeof c.n === 'string').slice(0,10); buildCast();
 }
 function button(cls, html, click){ const b = document.createElement('button'); b.className = cls; b.innerHTML = html; b.onclick = click; return b; }
 TYPES.forEach((x,n) => $('types').append(button('type', `<em>${x[0]}</em>${x[1]}`, () => { cfg.type = n; cfg.cta = x[2]; fill(); changed(); })));
@@ -547,8 +627,47 @@ function buildPres(){
     const b = button('pres','',() => { cfg.presenter = n; changed(); }); b.append(p.th, p.name);
     b.style.display = pfilter==='all' || p.cat===pfilter ? '' : 'none'; box.append(b);
   });
-  update();
+  buildCast(); update();
 }
+/* ---------- Scène : lignes de réglage ---------- */
+const SIDES = ['droite','gauche','centre'];
+const DURS = [['0',"Jusqu'à la fin"],['2','2 secondes'],['3','3 secondes'],['4','4 secondes'],['5','5 secondes'],['6','6 secondes'],['8','8 secondes'],['10','10 secondes']];
+function castAdd(p){
+  if (cfg.cast.length >= 10){ say('Maximum atteint', "Vous pouvez placer jusqu'à 10 présentateurs dans la scène."); return false; }
+  cfg.cast.push({n:p.name, side:SIDES[cfg.cast.length % 3], start:0, dur:0, text:''}); return true;
+}
+function buildCast(){
+  const box = $('cast'); if (!box) return; box.replaceChildren();
+  cfg.cast.forEach((c,n) => {
+    const p = allP().find(x => x.name === c.n), row = document.createElement('div'); row.className = 'crow' + (p ? '' : ' miss');
+    const th = document.createElement('canvas'); th.width = th.height = 44;
+    if (p && p.th) th.getContext('2d').drawImage(p.th,0,0,44,44);
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = `${n+1}. ${c.n}` + (p ? '' : ' (absent : ajoutez à nouveau son image)');
+    const del = button('del','✕',() => { cfg.cast.splice(n,1); buildCast(); changed(); }); del.setAttribute('aria-label','Retirer ce présentateur');
+    const ctl = document.createElement('div'); ctl.className = 'ctl';
+    const field = (label, el) => { const l = document.createElement('label'); l.append(label, el); return l; };
+    const sel = (opts, val, set) => { const e = document.createElement('select'); opts.forEach(o => e.add(new Option(o[1],o[0]))); e.value = String(val); e.onchange = () => { set(e.value); changed(); }; return e; };
+    const st = document.createElement('input'); st.type = 'number'; st.min = 0; st.max = 600; st.step = 1; st.value = c.start || 0;
+    st.oninput = () => { c.start = Math.max(0, +st.value || 0); changed(); };
+    ctl.append(
+      field('Position', sel([['gauche','À gauche'],['centre','Au centre'],['droite','À droite']], c.side, v => c.side = v)),
+      field('Début (secondes)', st),
+      field('Reste à l\'écran', sel(DURS, c.dur || 0, v => c.dur = +v)));
+    const tx = document.createElement('input'); tx.type = 'text'; tx.className = 'txt'; tx.maxLength = 90;
+    tx.placeholder = 'Texte dit par ce présentateur (facultatif)'; tx.value = c.text || ''; tx.setAttribute('aria-label','Texte de ce présentateur');
+    tx.oninput = () => { c.text = tx.value; changed(); };
+    row.append(th, nm, del, ctl, tx); box.append(row);
+  });
+}
+$('castAdd').onclick = () => {
+  const p = allP()[cfg.presenter];
+  if (!p){ say('Choisissez un présentateur', "Cliquez d'abord sur une vignette ci-dessus."); return; }
+  if (castAdd(p)){ buildCast(); changed(); }
+};
+$('castAll').onclick = () => { for (const p of allP()) if (!cfg.cast.some(c => c.n === p.name) && !castAdd(p)) break; buildCast(); changed(); };
+$('castSeq').onclick = () => { const d = dur(); cfg.cast.forEach((c,n) => { c.start = n*d; c.dur = d; }); buildCast(); changed(); };
+$('castTog').onclick = () => { cfg.cast.forEach(c => { c.start = 0; c.dur = 0; }); buildCast(); changed(); };
+$('castClr').onclick = () => { cfg.cast = []; buildCast(); changed(); };
 function thumbImg(im, box){
   const c = document.createElement('canvas'); c.width = c.height = 72; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0,0,72,72); gr.addColorStop(0,'#4a12c9'); gr.addColorStop(1,'#e0168f'); g.fillStyle = gr; g.fillRect(0,0,72,72);
@@ -695,7 +814,7 @@ function showProjects(note){
 $('navHome').onclick = () => scrollTo({top:0,behavior:'smooth'});
 $('navProj').onclick = () => showProjects();
 $('navModel').onclick = () => $('modelTitle').scrollIntoView({behavior:'smooth'});
-$('navHelp').onclick = () => { const o = document.createElement('ol'); o.innerHTML = '<li>Écrivez une phrase par ligne.</li><li>Choisissez le format, la durée et un modèle.</li><li>Ajoutez vos images de fond, puis choisissez leur durée et la transition.</li><li>Choisissez un présentateur (fille ou garçon), sa position, et s\'il montre votre texte ou vos images.</li><li>Cliquez sur « Générer ma vidéo » et attendez 100 %.</li><li>Téléchargez puis publiez la vidéo.</li>'; modal('❔ Aide', o); };
+$('navHelp').onclick = () => { const o = document.createElement('ol'); o.innerHTML = '<li>Écrivez une phrase par ligne.</li><li>Choisissez le format, la durée et un modèle.</li><li>Ajoutez vos images de fond, puis choisissez leur durée et la transition.</li><li>Choisissez un présentateur (fille ou garçon), sa position, et s\'il montre votre texte ou vos images.</li><li>Pour plusieurs présentateurs : ajoutez-les à la scène, puis réglez pour chacun la position, le début, la durée (3, 4, 5 s…) et son texte.</li><li>Cliquez sur « Générer ma vidéo » et attendez 100 %.</li><li>Téléchargez puis publiez la vidéo.</li>'; modal('❔ Aide', o); };
 $('close').onclick = () => $('dlg').close();
 
 /* ---------- Fichier MP4 (structure classique : durée et index complets) ---------- */
@@ -827,7 +946,7 @@ $('generate').onclick = async () => {
     $('download').disabled = $('share').disabled = false; $('ok').textContent = '✔'; $('ok').classList.add('done');
     say('Votre vidéo est prête !', `MP4 de ${clock(total())}, ${(result.blob.size/1048576).toFixed(1)} Mo.` + (result.compatible ? '' : ' Codec de remplacement : certains lecteurs peuvent la refuser, essayez Chrome ou Edge.'));
   }catch(err){ console.error(err); $('ok').textContent = '⚠️'; say('La génération a échoué', `${err.message}. Essayez en 720p avec Chrome ou Edge à jour.`); }
-  finally{ exporting = false; lock(false); $('progress').style.display = 'none'; t = 0; setPlaying(true); }
+  finally{ exporting = false; lock(false); update(); $('progress').style.display = 'none'; t = 0; setPlaying(true); }
 };
 $('download').onclick = () => { const a = document.createElement('a'); a.href = video.url; a.download = video.file.name; a.click(); };
 $('share').onclick = async () => {
