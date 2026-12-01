@@ -50,6 +50,11 @@ select,input[type=text]{width:100%;background:var(--field);border:1px solid var(
 .six button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 2px;font-size:12px}
 .six em{font-style:normal;font-size:21px;line-height:26px;height:26px}
 .six button.on{border-color:var(--v2);background:#2d1670}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+#gallery figure{background:var(--field);border:1px solid var(--line);border-radius:9px;overflow:hidden;position:relative}
+#gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+#gallery figcaption{display:flex}#gallery figcaption button{flex:1;border:0;border-radius:0;padding:5px 0;font-size:12px}
+#gallery b{position:absolute;top:4px;left:4px;background:#000b;border-radius:6px;padding:1px 7px;font-size:12px}
 #extra{margin-top:10px;display:none;gap:8px;flex-direction:column;padding:12px;border:1px dashed var(--line);border-radius:10px}
 #extra label{font-size:12px;color:var(--muted)}
 .check{display:flex;gap:8px;align-items:center}
@@ -139,8 +144,17 @@ dialog button{padding:9px 14px;margin-top:14px}
   <input type="file" id="fLogo" accept="image/*" hidden>
   <input type="file" id="fMusic" accept="audio/*" hidden>
   <div class="hint" id="media">Aucune photo, aucun logo, aucune musique.</div>
-  <label for="photoMode" class="hint">Affichage des photos</label><select id="photoMode"><option value="plein">Plein écran</option><option value="moitie">Moitié gauche (paysage seulement)</option></select>
   <button id="clear" style="padding:7px 10px;margin-top:6px;font-size:12px">Retirer photos, logo et musique</button>
+
+  <h3>🖼️ Images de fond <small>(jusqu'à 20)</small></h3>
+  <button id="addPhotos" style="width:100%;padding:11px">＋ Ajouter des images</button>
+  <div id="gallery"></div>
+  <div class="three">
+    <div><h3><label for="bgDur">⏱ Par image</label></h3><select id="bgDur"><option value="texte">Avec le texte</option></select></div>
+    <div><h3><label for="bgAnim">🎞 Transition</label></h3><select id="bgAnim"><option value="varie">Variée</option><option value="fondu">Fondu</option><option value="glisse">Glissement</option><option value="zoom">Zoom</option><option value="cercle">Cercle</option></select></div>
+    <div><h3><label for="photoMode">▣ Affichage</label></h3><select id="photoMode"><option value="plein">Plein écran</option><option value="moitie">Moitié (paysage)</option></select></div>
+  </div>
+  <div class="hint" id="bgInfo" aria-live="polite"></div>
 
   <button class="go" id="generate">🪄 Générer ma vidéo →</button>
 </section>
@@ -186,7 +200,7 @@ const STYLES = {
   impact:{font:'Impact,"Arial Narrow",system-ui,sans-serif',it:'',w:900}
 };
 let cfg = {text:'Voulez-vous une robe ?\nAvez-vous besoin d\'un pantalon ?\nCherchez-vous de belles chaussures ?\nTout est disponible chez nous !',
-  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein'};
+  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie'};
 let phrases = [], photos = [], logo = null, music = null, musicName = '';
 let t = 0, playing = true, muted = false, exporting = false, video = null, last = performance.now();
 let ac = null, src = null;
@@ -234,14 +248,8 @@ function cover(img, x, y, w, h, zoom){
   ctx.drawImage(img, (img.width-sw)/2, (img.height-sh)*.3, sw, sh, x, y, w, h);
 }
 const scratch = document.createElement('canvas'), sx = scratch.getContext('2d');
-function drawPhoto(img, W, H, half, zoom){
-  if (!half){
-    cover(img,0,0,W,H,zoom);
-    if (W > H){ ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.fillRect(0,0,W,H); return; }
-    const g = ctx.createLinearGradient(0,H*.35,0,H);
-    g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(.45,'rgba(0,0,0,.6)'); g.addColorStop(1,'rgba(0,0,0,.85)');
-    ctx.fillStyle = g; ctx.fillRect(0,0,W,H); return;
-  }
+function paintPhoto(img, W, H, half, zoom){
+  if (!half){ cover(img,0,0,W,H,zoom); return; }
   const w = Math.round(W*.52);
   if (scratch.width !== w || scratch.height !== H){ scratch.width = w; scratch.height = H; }
   sx.globalCompositeOperation = 'source-over'; sx.clearRect(0,0,w,H);
@@ -252,14 +260,36 @@ function drawPhoto(img, W, H, half, zoom){
   sx.fillStyle = g; sx.fillRect(0,0,w,H);
   ctx.drawImage(scratch,0,0);
 }
+const bgSlot = () => cfg.bgDur==='texte' ? dur() : +cfg.bgDur;
+function drawBackground(time, W, H, half){
+  const slot = bgSlot(), k = Math.floor(time/slot + 1e-6), local = Math.max(0, time - k*slot);
+  const zoom = (n,p) => n%2 ? 1.14 - .11*p : 1.03 + .11*p;
+  const q = photos.length > 1 && k ? ease(local/Math.min(.7, slot*.45)) : 1;
+  if (q < 1) paintPhoto(photos[(k-1) % photos.length], W, H, half, zoom(k-1,1));
+  const kind = cfg.bgAnim==='varie' ? ['fondu','glisse','zoom','cercle'][(k+3)%4] : cfg.bgAnim;
+  ctx.save();
+  if (q < 1){
+    if (kind==='fondu') ctx.globalAlpha = q;
+    if (kind==='glisse') ctx.translate((1-q)*W*(half?-.52:1), 0);
+    if (kind==='zoom'){ ctx.globalAlpha = q; ctx.translate(W/2,H/2); ctx.scale(1.6-.6*q,1.6-.6*q); ctx.translate(-W/2,-H/2); }
+    if (kind==='cercle'){ ctx.beginPath(); ctx.arc(half?W*.25:W/2, H/2, q*Math.hypot(half?W/2:W,H)/2*1.02, 0, Math.PI*2); ctx.clip(); }
+  }
+  paintPhoto(photos[k % photos.length], W, H, half, zoom(k, local/slot));
+  ctx.restore();
+  if (half) return;
+  if (W > H) ctx.fillStyle = 'rgba(0,0,0,.42)';
+  else { const g = ctx.createLinearGradient(0,H*.35,0,H);
+    g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(.45,'rgba(0,0,0,.6)'); g.addColorStop(1,'rgba(0,0,0,.85)'); ctx.fillStyle = g; }
+  ctx.fillRect(0,0,W,H);
+}
 function draw(time){
   const [W,H] = cfg.format.split('x').map(Number), q = +cfg.quality;
   ctx.setTransform(q,0,0,q,0,0); ctx.globalAlpha = 1;
-  const i = Math.min(phrases.length-1, Math.floor(time/dur())), local = time - i*dur(), p = local/dur();
+  const i = Math.min(phrases.length-1, Math.floor(time/dur())), local = time - i*dur();
   const m = MODELS[cfg.model], s = STYLES[cfg.style], wide = W > H;
   const bg = ctx.createLinearGradient(0,i%2?H:0,W,i%2?0:H);
   bg.addColorStop(0,m.c[0]); bg.addColorStop(1,m.c[1]); ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
-  const photo = photos.length ? photos[i % photos.length] : null;
+  const photo = photos.length > 0;
 
   const half = wide && photo && cfg.photoMode==='moitie';
   if (cfg.fx && !(photo && !half)){
@@ -267,7 +297,7 @@ function draw(time){
     for (let k=0;k<12;k++){ ctx.rotate(Math.PI/6); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(W*1.4,-W*.09); ctx.lineTo(W*1.4,W*.09); ctx.fill(); }
     ctx.restore();
   }
-  if (photo) drawPhoto(photo, W, H, half, 1.03 + .1*p);
+  if (photo) drawBackground(time, W, H, half);
   if (cfg.fx){
     for (let k=0;k<30;k++){
       ctx.save(); ctx.globalAlpha = .75;
@@ -375,10 +405,14 @@ function update(){
   $('bDur').textContent = total() + ' secondes'; $('bQual').textContent = q===1 ? '1080p' : '720p'; $('bNum').textContent = phrases.length;
   document.querySelectorAll('.type').forEach((el,n) => el.classList.toggle('on', n===cfg.type));
   document.querySelectorAll('.model').forEach((el,n) => el.classList.toggle('on', n===cfg.model));
+  const slot = bgSlot(), seen = Math.ceil(total()/slot);
+  $('bgInfo').textContent = !photos.length ? 'Ajoutez 2, 3, 10 images ou plus : elles défileront derrière le texte.'
+    : seen < photos.length ? `Seules les ${seen} premières images seront vues. Réduisez la durée par image ou ajoutez des phrases.`
+    : `${photos.length} image(s), changement toutes les ${slot} s${photos.length < seen ? ', puis elles recommencent' : ''}.`;
   $('media').textContent = `${photos.length} photo(s) · ${logo?'logo ajouté':'aucun logo'} · ${musicName||'aucune musique'}`;
 }
 function changed(){ update(); dirty(); try{ localStorage.setItem('vidpro', JSON.stringify(cfg)); }catch(e){} }
-const FIELDS = ['text','format','dur','style','quality','brand','cta','photoMode'];
+const FIELDS = ['text','format','dur','style','quality','brand','cta','photoMode','bgDur','bgAnim'];
 function fill(){
   FIELDS.forEach(f => $(f).value = cfg[f]); $('ctaAll').checked = cfg.ctaAll;
   const fx = document.querySelector('[data-el=fx]'); fx.classList.toggle('on',cfg.fx); fx.setAttribute('aria-pressed',cfg.fx);
@@ -398,9 +432,38 @@ const loadImg = file => new Promise((ok,ko) => {
   const url = URL.createObjectURL(file), im = new Image();
   im.onload = () => { URL.revokeObjectURL(url); ok(im); }; im.onerror = () => { URL.revokeObjectURL(url); ko(); }; im.src = url;
 });
+/* réduit les grandes photos pour garder un aperçu fluide */
+function shrink(im){
+  const k = Math.min(1, 2400/Math.max(im.width,im.height)), c = document.createElement('canvas');
+  c.width = Math.max(1,Math.round(im.width*k)); c.height = Math.max(1,Math.round(im.height*k));
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const t = document.createElement('canvas'); t.width = 200; t.height = 150;
+  const r = Math.max(200/c.width,150/c.height); t.getContext('2d').drawImage(c,(200-c.width*r)/2,(150-c.height*r)/2,c.width*r,c.height*r);
+  c.thumb = t.toDataURL(); return c;
+}
+function gallery(){
+  const move = (a,b) => { [photos[a],photos[b]] = [photos[b],photos[a]]; refreshPhotos(); };
+  $('gallery').replaceChildren(...photos.map((ph,n) => {
+    const f = document.createElement('figure'), im = new Image(), num = document.createElement('b'), bar = document.createElement('figcaption');
+    im.src = ph.thumb; im.alt = 'Image ' + (n+1); num.textContent = n+1;
+    const act = (text,label,fn,off) => { const b = button('',text,fn); b.setAttribute('aria-label',label); b.disabled = off; bar.append(b); };
+    act('◀','Avancer',() => move(n,n-1), n===0);
+    act('✕','Supprimer',() => { photos.splice(n,1); refreshPhotos(); }, false);
+    act('▶','Reculer',() => move(n,n+1), n===photos.length-1);
+    f.append(im,num,bar); return f;
+  }));
+}
+function refreshPhotos(){ gallery(); changed(); }
+$('addPhotos').onclick = () => $('fImage').click();
 $('fImage').onchange = async e => {
-  try{ photos = await Promise.all([...e.target.files].map(loadImg)); t = 0; changed(); syncMusic(); }
-  catch(err){ say('Image illisible','Utilisez des fichiers JPG ou PNG.'); }
+  const files = [...e.target.files]; e.target.value = '';
+  let bad = 0, extra = 0;
+  for (const file of files){
+    if (photos.length >= 20){ extra++; continue; }
+    try{ photos.push(shrink(await loadImg(file))); }catch(err){ bad++; }
+  }
+  t = 0; refreshPhotos(); syncMusic();
+  if (bad || extra) say('Certaines images n\'ont pas été ajoutées', `${bad} illisible(s), ${extra} au-delà de la limite de 20.`);
 };
 $('fLogo').onchange = async e => { if (!e.target.files[0]) return; try{ logo = await loadImg(e.target.files[0]); changed(); }catch(err){ say('Logo illisible','Utilisez un fichier JPG ou PNG.'); } };
 $('fMusic').onchange = async e => {
@@ -408,7 +471,7 @@ $('fMusic').onchange = async e => {
   try{ ac = ac || new AudioContext(); music = await ac.decodeAudioData(await file.arrayBuffer()); musicName = file.name; t = 0; changed(); setPlaying(true); }
   catch(err){ say('Musique illisible','Essayez un fichier MP3.'); }
 };
-$('clear').onclick = () => { photos = []; logo = music = null; musicName = ''; stopMusic(); ['fImage','fLogo','fMusic'].forEach(i => $(i).value=''); changed(); };
+$('clear').onclick = () => { photos = []; logo = music = null; musicName = ''; stopMusic(); ['fImage','fLogo','fMusic'].forEach(i => $(i).value=''); refreshPhotos(); };
 document.querySelector('.six').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const el = b.dataset.el;
   if (el==='text') $('extra').style.display = $('extra').style.display==='flex' ? 'none' : 'flex';
@@ -448,7 +511,7 @@ function showProjects(note){
 $('navHome').onclick = () => scrollTo({top:0,behavior:'smooth'});
 $('navProj').onclick = () => showProjects();
 $('navModel').onclick = () => $('modelTitle').scrollIntoView({behavior:'smooth'});
-$('navHelp').onclick = () => { const o = document.createElement('ol'); o.innerHTML = '<li>Écrivez une phrase par ligne.</li><li>Choisissez le format, la durée et un modèle.</li><li>Ajoutez vos photos : la 1re va avec la 1re phrase, etc.</li><li>Cliquez sur « Générer ma vidéo » et attendez 100 %.</li><li>Téléchargez puis publiez la vidéo.</li>'; modal('❔ Aide', o); };
+$('navHelp').onclick = () => { const o = document.createElement('ol'); o.innerHTML = '<li>Écrivez une phrase par ligne.</li><li>Choisissez le format, la durée et un modèle.</li><li>Ajoutez vos images de fond, puis choisissez leur durée et la transition.</li><li>Cliquez sur « Générer ma vidéo » et attendez 100 %.</li><li>Téléchargez puis publiez la vidéo.</li>'; modal('❔ Aide', o); };
 $('close').onclick = () => $('dlg').close();
 
 /* ---------- Fichier MP4 (structure classique : durée et index complets) ---------- */
@@ -589,6 +652,7 @@ $('share').onclick = async () => {
 };
 
 try{ const d = JSON.parse(localStorage.getItem('vidpro')); if (d) cfg = {...cfg,...d}; }catch(e){}
+for (let n=1;n<=10;n++) $('bgDur').add(new Option(n + (n>1?' secondes':' seconde'), n));
 fill(); update(); dirty(); requestAnimationFrame(loop);
 </script>
 </body>
