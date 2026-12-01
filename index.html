@@ -3,426 +3,500 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PubStudio — Vidéos publicitaires Facebook</title>
+<title>VidPro Creator</title>
 <style>
-:root{--bg:#0a0b14;--card:#141627;--line:#282b47;--txt:#eef0ff;--muted:#9295b8;--a:#7c5cff;--b:#ff4d8d}
+:root{--bg:#07071a;--side:#0c0b26;--card:#0f0e2c;--field:#14133a;--line:#2b2860;--txt:#f4f3ff;--muted:#a5a2cc;--v:#8b2cf5;--v2:#c43cff}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at 80% -10%,#2a1d5c 0,transparent 45%),var(--bg);color:var(--txt);min-height:100vh}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid var(--line)}
-.logo{font-size:22px;font-weight:900;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
-button{font:inherit;font-weight:700;color:var(--txt);background:#20233c;border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;transition:.2s}
-button:hover:not(:disabled){transform:translateY(-1px);border-color:var(--a)}
-button:disabled{opacity:.45;cursor:not-allowed}
-.primary{background:linear-gradient(90deg,var(--a),var(--b));border:0;box-shadow:0 8px 24px #7c5cff55}
-main{display:grid;grid-template-columns:380px 1fr;gap:20px;padding:20px;max-width:1400px;margin:auto}
-.panel{display:flex;flex-direction:column;gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-h2{font-size:13px;color:var(--muted);margin-bottom:10px}
-label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
-input,select,textarea{width:100%;font:inherit;font-size:14px;color:var(--txt);background:#0e1020;border:1px solid var(--line);border-radius:9px;padding:9px;outline:0}
-input:focus,select:focus,textarea:focus{border-color:var(--a)}
-input[type=color]{height:42px;padding:3px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px}
-.tabs button{padding:7px 12px}
-.tabs .on{background:var(--a)}
-.themes{display:flex;flex-wrap:wrap;gap:8px}
-.sw{width:40px;height:40px;border-radius:50%;padding:0}
-.stage{display:flex;flex-direction:column;align-items:center;gap:14px;position:sticky;top:20px;align-self:start}
-canvas{max-width:100%;max-height:70vh;border-radius:18px;box-shadow:0 30px 80px #000a,0 0 0 1px var(--line);background:#000}
-.controls{display:flex;gap:10px;align-items:center;width:min(100%,600px)}
-.controls input{padding:0;accent-color:var(--b)}
-#time{font-size:13px;color:var(--muted);white-space:nowrap}
-#status{font-size:14px;color:var(--muted);text-align:center;max-width:600px}
-#status a{color:#fff;font-weight:800}
-@media(max-width:850px){main{grid-template-columns:1fr;padding:16px}.stage{order:-1;position:static}canvas{max-height:55vh}}
+body{font-family:Roboto,system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--field);border:1px solid var(--line);border-radius:10px;transition:.2s}
+button:hover:not(:disabled){border-color:var(--v2);transform:translateY(-1px)}
+button:disabled,select:disabled,textarea:disabled{opacity:.5;cursor:not-allowed}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:linear-gradient(180deg,var(--side) 55%,#1c0b45);border-right:1px solid var(--line);padding:22px 18px;display:flex;flex-direction:column;gap:8px}
+.logo{text-align:center;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:10px}
+.logo i{display:block;width:0;height:0;margin:0 auto 14px;border-left:56px solid var(--v2);border-top:33px solid transparent;border-bottom:33px solid transparent;filter:drop-shadow(0 0 14px var(--v))}
+.logo b{font-size:23px}.logo span,.pro{color:var(--v2)}
+.logo p{color:var(--muted);font-size:12px;margin-top:6px}
+nav{display:flex;flex-direction:column;gap:6px}
+nav button{text-align:left;padding:13px 16px;border:0;background:none;font-size:15px}
+nav button.on{background:linear-gradient(90deg,#6d1fe0,#3c1688)}
+.tip{margin-top:auto;border:1px solid var(--line);border-radius:14px;padding:14px;background:#17103c;font-size:12px;color:var(--muted);line-height:1.5}
+.tip b{display:block;color:#ffd23f;font-size:14px;margin-bottom:4px}
+main{padding:16px;min-width:0}
+.grid>*,.right>*,aside{min-width:0}
+h1{font-size:22px;margin:4px 6px 16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:inset 0 0 40px #4b23b01a}
+.right{display:flex;flex-direction:column;gap:14px}
+h2{font-size:17px}
+h3{font-size:14px;margin:16px 0 8px}
+h3 small{color:var(--muted);font-weight:400}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.type{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:98px;padding:8px;font-weight:600;font-size:13px}
+.type em{font-style:normal;font-size:27px}
+.type.on,.model.on{border-color:var(--v2);box-shadow:0 0 16px #a43cff88}
+.type.on{background:linear-gradient(160deg,#3a1590,#1d0f55)}
+textarea{width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px;resize:vertical;line-height:1.6;outline:0}
+textarea:focus,input:focus,select:focus{border-color:var(--v2);outline:0}
+.hint{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin-top:4px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.three h3{font-size:13px}
+select,input[type=text]{width:100%;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:9px}
+.model{padding:0;overflow:hidden;position:relative;aspect-ratio:4/3}
+.model span{position:absolute;inset:auto 0 0;padding:14px 6px 6px;font-size:12px;font-weight:700;background:linear-gradient(transparent,#000c);text-align:left}
+.model b{position:absolute;inset:0 0 20px;display:grid;place-items:center;font-size:30px}
+.six{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.six button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 2px;font-size:12px}
+.six em{font-style:normal;font-size:21px;line-height:26px;height:26px}
+.six button.on{border-color:var(--v2);background:#2d1670}
+#extra{margin-top:10px;display:none;gap:8px;flex-direction:column;padding:12px;border:1px dashed var(--line);border-radius:10px}
+#extra label{font-size:12px;color:var(--muted)}
+.check{display:flex;gap:8px;align-items:center}
+.go{width:100%;margin-top:16px;padding:17px;font-size:16px;font-weight:800;border:0;background:linear-gradient(90deg,#7a1ff0,#b32cff);box-shadow:0 8px 30px #8b2cf566}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.head select{width:auto}
+#screen{background:#000;border-radius:10px;overflow:hidden;display:flex;justify-content:center}
+canvas#cv{display:block;max-width:100%;max-height:68vh}
+.bar{display:flex;align-items:center;gap:12px;margin-top:12px}
+.bar button{border:0;background:none;font-size:19px;min-width:30px}
+#seek{flex:1;min-width:60px;accent-color:var(--v2)}
+#time{font-size:13px;white-space:nowrap}
+.actions{display:flex;gap:8px}
+.actions button{padding:9px 16px;font-weight:600}
+.actions .share{background:linear-gradient(90deg,#7a1ff0,#b32cff);border:0}
+.state{display:flex;gap:16px;align-items:center;margin:6px 0 14px}
+.ok{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:#262358}
+.ok.done{background:#18b84a;box-shadow:0 0 22px #18b84a88}
+#status b{display:block;margin-bottom:3px}#status{color:var(--muted);line-height:1.4}#status b{color:var(--txt)}
+#progress{width:100%;height:8px;accent-color:var(--v2);display:none;margin-bottom:12px}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.badges div{border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13px;background:#131138}
+dialog{margin:auto;width:min(480px,92vw);background:var(--card);color:var(--txt);border:1px solid var(--v);border-radius:16px;padding:20px}
+dialog::backdrop{background:#000b}
+dialog p,dialog li{color:var(--muted);line-height:1.6;margin:8px 0 0}dialog ol{padding-left:20px}
+dialog button{padding:9px 14px;margin-top:14px}
+.proj{display:flex;gap:8px}.proj button:first-child{flex:1;text-align:left}
+@media(max-width:1150px){.grid{grid-template-columns:1fr}.right{order:-1}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}.bar{flex-wrap:wrap;gap:8px}.actions{flex-wrap:wrap}aside{padding:12px;border-right:0}.logo,.tip{display:none}nav{flex-direction:row;overflow-x:auto}nav button{white-space:nowrap;padding:10px 12px}main{padding:16px}.four{grid-template-columns:repeat(2,1fr)}.six{grid-template-columns:repeat(3,1fr)}.three,.badges{grid-template-columns:1fr}.head{flex-wrap:wrap}}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">▶ PubStudio</div>
-  <button class="primary" id="export">⬇ Exporter la vidéo</button>
-</header>
+<div class="app">
+<aside>
+  <div class="logo"><i></i><b>VidPro <span>Creator</span></b><p>Créez des vidéos publicitaires<br>qui convertissent !</p></div>
+  <nav>
+    <button class="on" id="navHome">🏠 Accueil</button>
+    <button id="navProj">📁 Mes Projets</button>
+    <button id="navModel">▦ Modèles</button>
+    <button id="navHelp">❔ Aide</button>
+  </nav>
+  <div class="tip"><b>💡 Astuce</b>Une ligne = une phrase à l'écran. Chaque phrase reçoit une animation différente.</div>
+</aside>
+
 <main>
-<div class="panel" id="panel">
+<h1>🚀 Créateur de Vidéos Publicitaires <span class="pro">PRO</span></h1>
+<div class="grid">
+<section class="card" id="settings">
+  <h2>🎬 <span class="pro">1.</span> Paramètres de votre vidéo</h2>
+  <h3>Type de projet</h3>
+  <div class="four" id="types"></div>
+
+  <h3><label for="text">✏️ Vos phrases (une par ligne)</label></h3>
+  <textarea id="text" rows="6" maxlength="1000"></textarea>
+  <div class="hint"><span id="info"></span><span id="count"></span></div>
+  <div class="hint">Mettez des *étoiles* autour des mots à placer sur la bande jaune.</div>
+
+  <div class="three">
+    <div><h3><label for="format">📐 Format</label></h3><select id="format">
+      <option value="1920x1080">Paysage 16:9</option><option value="1080x1350">Facebook 4:5</option>
+      <option value="1080x1080">Carré 1:1</option><option value="1080x1920">Story 9:16</option></select></div>
+    <div><h3><label for="dur">⏱ Par phrase</label></h3><select id="dur">
+      <option value="3">3 secondes</option><option value="4">4 secondes</option><option value="5">5 secondes</option>
+      <option value="6">6 secondes</option><option value="8">8 secondes</option></select></div>
+    <div><h3><label for="style">✨ Style vidéo</label></h3><select id="style">
+      <option value="moderne">Moderne</option><option value="elegant">Élégant</option><option value="impact">Impact</option></select></div>
+  </div>
+
+  <h3 id="modelTitle">🎨 Choisir un modèle</h3>
+  <div class="four" id="models"></div>
+
+  <h3>🧩 Ajouter des éléments <small>(optionnel)</small></h3>
+  <div class="six">
+    <button data-el="text"><em>T</em>Texte</button>
+    <button data-el="image"><em>🖼</em>Image</button>
+    <button data-el="logo"><em>©</em>Logo</button>
+    <button data-el="music"><em>🎵</em>Musique</button>
+    <button data-el="fx" class="on" aria-pressed="true"><em>✨</em>Effets</button>
+    <button data-el="voice"><em>🎙</em>Écouter</button>
+  </div>
+  <div id="extra">
+    <label for="brand">Nom de la marque</label><input type="text" id="brand" maxlength="30">
+    <label for="cta">Texte du bouton (vide = aucun)</label><input type="text" id="cta" maxlength="30">
+    <label class="check"><input type="checkbox" id="ctaAll"> Afficher le bouton sur toutes les phrases</label>
+  </div>
+  <input type="file" id="fImage" accept="image/*" multiple hidden>
+  <input type="file" id="fLogo" accept="image/*" hidden>
+  <input type="file" id="fMusic" accept="audio/*" hidden>
+  <div class="hint" id="media">Aucune photo, aucun logo, aucune musique.</div>
+  <button id="clear" style="padding:7px 10px;margin-top:6px;font-size:12px">Retirer photos, logo et musique</button>
+
+  <button class="go" id="generate">🪄 Générer ma vidéo →</button>
+</section>
+
+<div class="right">
   <section class="card">
-    <h2>1. Format et style</h2>
-    <label for="format">Format</label>
-    <select id="format">
-      <option value="1080x1350">Fil d'actualité 4:5 (1080×1350)</option>
-      <option value="1080x1080">Carré 1:1 (1080×1080)</option>
-      <option value="1080x1920">Story / Reels 9:16 (1080×1920)</option>
-    </select>
-    <label>Thème</label>
-    <div class="themes" id="themes"></div>
-    <div class="row3">
-      <div><label for="c1">Couleur 1</label><input type="color" id="c1"></div>
-      <div><label for="c2">Couleur 2</label><input type="color" id="c2"></div>
-      <div><label for="c3">Accent</label><input type="color" id="c3"></div>
+    <div class="head"><h2>▶️ Aperçu de votre vidéo</h2>
+      <select id="quality" aria-label="Qualité"><option value="1">1080p HD</option><option value="0.6666667">720p</option></select></div>
+    <div id="screen"><canvas id="cv"></canvas></div>
+    <div class="bar">
+      <button id="play" aria-label="Lecture ou pause">⏸</button><span id="time"></span>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position">
+      <button id="mute" aria-label="Couper le son">🔊</button><button id="full" aria-label="Plein écran">⛶</button>
     </div>
   </section>
-
   <section class="card">
-    <h2>2. Scènes</h2>
-    <div class="tabs" id="tabs"></div>
-    <label for="badge">Étiquette (ex. PROMO -50%)</label><input id="badge" maxlength="30">
-    <label for="title">Titre</label><textarea id="title" rows="2" maxlength="90"></textarea>
-    <label for="sub">Sous-titre</label><textarea id="sub" rows="2" maxlength="150"></textarea>
-    <label for="cta">Bouton d'action (vide = aucun)</label><input id="cta" maxlength="30">
-    <div class="row">
-      <div><label for="anim">Animation</label>
-        <select id="anim"><option value="up">Montée</option><option value="side">Glissement</option><option value="pop">Zoom rebond</option><option value="type">Machine à écrire</option></select></div>
-      <div><label for="dur">Durée (secondes)</label><input type="number" id="dur" min="1.5" max="15" step="0.5"></div>
-    </div>
-    <label for="img">Photo de la scène</label><input type="file" id="img" accept="image/*">
-    <div class="row" style="margin-top:10px">
-      <button id="add">＋ Ajouter</button><button id="del">🗑 Supprimer</button>
-      <button id="noimg" style="grid-column:1/-1">Retirer la photo</button>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>3. Marque et musique</h2>
-    <label for="brand">Nom de la marque</label><input id="brand" maxlength="30">
-    <label for="logo">Logo</label><input type="file" id="logo" accept="image/*">
-    <label for="music">Musique (dont vous avez les droits)</label><input type="file" id="music" accept="audio/*">
+    <div class="head"><h2>📊 Résultats & Options</h2>
+      <div class="actions"><button id="download" disabled>⬇ Télécharger</button><button class="share" id="share" disabled>↗ Partager</button></div></div>
+    <div class="state"><div class="ok" id="ok">🎬</div><div id="status" aria-live="polite"></div></div>
+    <progress id="progress" max="1" value="0"></progress>
+    <div class="badges"><div>⚡ <b>Durée</b><br><span id="bDur"></span></div><div>⭐ <b>Qualité</b><br><span id="bQual"></span></div><div>♾️ <b>Phrases</b><br><span id="bNum"></span></div></div>
   </section>
 </div>
-
-<div class="stage">
-  <canvas id="cv"></canvas>
-  <div class="controls">
-    <button id="play" aria-label="Lecture ou pause">⏸</button>
-    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position">
-    <span id="time"></span>
-  </div>
-  <div id="status">Modifiez les textes à gauche : l'aperçu se met à jour en direct.</div>
 </div>
 </main>
+</div>
+<dialog id="dlg"><div id="dlgBody"></div><button id="close">Fermer</button></dialog>
 
 <script>
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d', {alpha:false});
-const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-const THEMES = [
-  ['#5b2eff','#12063a','#ffcc00'],['#ff3d6e','#3b0633','#ffe45c'],
-  ['#00b894','#022b32','#f9ff6b'],['#ff7a00','#2b0a00','#ffffff'],
-  ['#1877f2','#03102e','#42e8ff'],['#2d2d34','#050506','#d9b45b']
+const MODELS = [
+  {name:'Promo Moderne',icon:'🛍️',c:['#4a12c9','#e0168f'],band:'#ffd21f',btn:'#e8173d'},
+  {name:'Vente Flash',icon:'🔥',c:['#d90429','#ff7b00'],band:'#fff04a',btn:'#16143a'},
+  {name:'Technologie',icon:'💻',c:['#020b2e','#0a57d0'],band:'#35e6ff',btn:'#6c2bff'},
+  {name:'Business Pro',icon:'💼',c:['#0b1220','#34506e'],band:'#e8c26a',btn:'#0f7a5f'}
 ];
-const state = {
-  colors:[...THEMES[0]], brand:'MA MARQUE', logo:null, current:0,
-  scenes:[
-    {badge:'NOUVEAU',title:'Boostez vos ventes dès aujourd\'hui',sub:'La solution que vos clients attendaient',cta:'',anim:'up',dur:3.5,img:null},
-    {badge:'OFFRE LIMITÉE',title:'-50% cette semaine',sub:'Qualité premium, livraison rapide',cta:'',anim:'pop',dur:3.5,img:null},
-    {badge:'',title:'Commandez maintenant',sub:'Envoyez-nous un message',cta:'JE COMMANDE',anim:'side',dur:4,img:null}
-  ]
+const TYPES = [['📢','Annonce Publicitaire','Commandez maintenant !'],['🛒','Produit / E-commerce','Achetez maintenant'],
+  ['▶️','Réseaux Sociaux','Contactez-nous'],['⭐','Promotion de Marque','Découvrez-nous']];
+const STYLES = {
+  moderne:{font:'Roboto,system-ui,"Segoe UI",sans-serif',it:'italic ',w:900},
+  elegant:{font:'Georgia,"Times New Roman",serif',it:'italic ',w:700},
+  impact:{font:'Impact,"Arial Narrow",system-ui,sans-serif',it:'',w:900}
 };
-let t = 0, playing = true, last = performance.now(), exporting = false;
-let audioCtx = null, musicBuffer = null, previewSrc = null;
+let cfg = {text:'Voulez-vous une robe ?\nAvez-vous besoin d\'un pantalon ?\nCherchez-vous de belles chaussures ?\nTout est disponible chez nous !',
+  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true};
+let phrases = [], photos = [], logo = null, music = null, musicName = '';
+let t = 0, playing = true, muted = false, exporting = false, video = null, onEnd = null, last = performance.now();
+let ac = null, src = null, out = null;
 
-const total = () => state.scenes.reduce((s,x) => s + x.dur, 0);
+const dur = () => +cfg.dur;
+const total = () => phrases.length * dur();
 const clamp = v => Math.max(0, Math.min(1, v));
 const ease = v => 1 - Math.pow(1 - clamp(v), 3);
 const back = v => { v = clamp(v) - 1; return 1 + 2.7*v*v*v + 1.7*v*v; };
 
+function parse(){
+  phrases = cfg.text.split(/\n+|(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.replace(/[*?!.\s]/g,''));
+  if (!phrases.length) phrases = ['Écrivez votre phrase'];
+}
+/* sépare une phrase en partie blanche et partie sur la bande jaune */
+function split(p){
+  const star = p.match(/^(.*?)\*([^*]+)\*(.*)$/);
+  if (star){
+    const rest = star[3].replace(/\*/g,'').trim(), punct = /^[?!.…]+$/.test(rest);
+    return [star[1].trim(), star[2].trim() + (punct ? ' ' + rest : ''), punct ? '' : rest];
+  }
+  const words = p.replace(/\*/g,'').replace(/\s+([?!:;])/g,' $1').split(/ +/);
+  const n = words.length > 3 ? 2 : words.length > 1 ? 1 : words.length;
+  return [words.slice(0,-n).join(' '), words.slice(-n).join(' '), ''];
+}
+
 /* ---------- Dessin ---------- */
-function wrap(text, size, weight, maxW){
-  ctx.font = `${weight} ${size}px ${FONT}`;
-  const lines = [];
-  for (const para of text.split('\n')){
-    let line = '';
-    for (const word of para.split(/\s+/)){
-      const test = line ? line + ' ' + word : word;
-      if (line && ctx.measureText(test).width > maxW){ lines.push(line); line = word; }
-      else line = test;
+function layout(text, size, maxW, maxLines){
+  const s = STYLES[cfg.style]; let lines;
+  for(;;){
+    ctx.font = `${s.it}${s.w} ${size}px ${s.font}`;
+    lines = []; let line = '';
+    for (const w of text.split(/ +/).filter(Boolean)){
+      const test = line ? line + ' ' + w : w;
+      if (line && ctx.measureText(test).width > maxW){ lines.push(line); line = w; } else line = test;
     }
-    lines.push(line);
+    if (line) lines.push(line);
+    if (size <= 20 || (lines.length <= maxLines && lines.every(l => ctx.measureText(l).width <= maxW))) break;
+    size -= 4;
   }
-  return lines;
+  return {lines, size, widths:lines.map(l => ctx.measureText(l).width), font:ctx.font};
 }
-function fit(text, size, weight, maxW, maxLines){
-  let lines = wrap(text, size, weight, maxW);
-  while (size > 24 && (lines.length > maxLines || lines.some(l => ctx.measureText(l).width > maxW))){
-    size -= 4; lines = wrap(text, size, weight, maxW);
+function cover(img, x, y, w, h, zoom){
+  const k = Math.max(w/img.width, h/img.height)*zoom, sw = w/k, sh = h/k;
+  ctx.drawImage(img, (img.width-sw)/2, (img.height-sh)*.3, sw, sh, x, y, w, h);
+}
+const scratch = document.createElement('canvas'), sx = scratch.getContext('2d');
+function drawPhoto(img, W, H, wide, zoom){
+  if (!wide){
+    cover(img,0,0,W,H,zoom);
+    const g = ctx.createLinearGradient(0,H*.35,0,H);
+    g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(.45,'rgba(0,0,0,.6)'); g.addColorStop(1,'rgba(0,0,0,.85)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H); return;
   }
-  return {lines, size};
+  const w = Math.round(W*.52);
+  if (scratch.width !== w || scratch.height !== H){ scratch.width = w; scratch.height = H; }
+  sx.globalCompositeOperation = 'source-over'; sx.clearRect(0,0,w,H);
+  const k = Math.max(w/img.width, H/img.height)*zoom, cw = w/k, ch = H/k;
+  sx.drawImage(img,(img.width-cw)/2,(img.height-ch)*.3,cw,ch,0,0,w,H);
+  sx.globalCompositeOperation = 'destination-out';
+  const g = sx.createLinearGradient(w*.68,0,w,0); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'#000');
+  sx.fillStyle = g; sx.fillRect(0,0,w,H);
+  ctx.drawImage(scratch,0,0);
 }
-function pill(text, x, y, size, bg, fg, scale, maxW){
-  if (scale <= 0) return;
-  ctx.font = `800 ${size}px ${FONT}`;
-  const w = Math.min(ctx.measureText(text).width + size*2, maxW), h = size*2.1;
-  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
-  ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-w/2, -h/2, w, h, h/2); ctx.fill();
-  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(text, 0, 2, w - size);
-  ctx.restore();
-}
-const textOn = hex => {
-  const n = parseInt(hex.slice(1),16);
-  return (0.299*(n>>16) + 0.587*((n>>8)&255) + 0.114*(n&255)) > 150 ? '#111' : '#fff';
-};
-
 function draw(time){
-  const W = cv.width, H = cv.height, [c1,c2,c3] = state.colors;
-  let i = 0, start = 0;
-  while (i < state.scenes.length-1 && time >= start + state.scenes[i].dur) start += state.scenes[i++].dur;
-  const s = state.scenes[i], local = time - start, p = clamp(local / s.dur);
+  const [W,H] = cfg.format.split('x').map(Number), q = +cfg.quality;
+  ctx.setTransform(q,0,0,q,0,0); ctx.globalAlpha = 1;
+  const i = Math.min(phrases.length-1, Math.floor(time/dur())), local = time - i*dur(), p = local/dur();
+  const m = MODELS[cfg.model], s = STYLES[cfg.style], wide = W > H;
+  const bg = ctx.createLinearGradient(0,i%2?H:0,W,i%2?0:H);
+  bg.addColorStop(0,m.c[0]); bg.addColorStop(1,m.c[1]); ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+  const photo = photos.length ? photos[i % photos.length] : null;
 
-  ctx.globalAlpha = 1;
-  const g = ctx.createLinearGradient(0,0,W,H);
-  g.addColorStop(0,c1); g.addColorStop(1,c2);
-  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-
-  if (s.img){
-    const scale = Math.max(W/s.img.width, H/s.img.height) * (1.05 + .12*p);
-    const w = s.img.width*scale, h = s.img.height*scale;
-    ctx.drawImage(s.img, (W-w)/2 + (i%2 ? 1 : -1)*(p-.5)*W*.03, (H-h)/2, w, h);
-    const shade = ctx.createLinearGradient(0,0,0,H);
-    shade.addColorStop(0,'rgba(0,0,0,.45)'); shade.addColorStop(.4,'rgba(0,0,0,.15)'); shade.addColorStop(1,'rgba(0,0,0,.85)');
-    ctx.fillStyle = shade; ctx.fillRect(0,0,W,H);
-  } else {
-    // formes lumineuses animées
-    for (let k=0;k<3;k++){
-      const x = W*(.5 + .45*Math.sin(time*.5 + k*2.1)), y = H*(.5 + .4*Math.cos(time*.4 + k*1.7)), r = W*.55;
-      const rg = ctx.createRadialGradient(x,y,0,x,y,r);
-      rg.addColorStop(0, (k===1 ? c3 : c1) + '66'); rg.addColorStop(1, c1 + '00');
-      ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
+  if (cfg.fx){
+    ctx.save(); ctx.translate(W*(wide?.72:.5), H*.5); ctx.rotate(time*.08); ctx.fillStyle = 'rgba(255,255,255,.055)';
+    for (let k=0;k<12;k++){ ctx.rotate(Math.PI/6); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(W*1.4,-W*.09); ctx.lineTo(W*1.4,W*.09); ctx.fill(); }
+    ctx.restore();
+  }
+  if (photo) drawPhoto(photo, W, H, wide, 1.03 + .1*p);
+  if (cfg.fx){
+    for (let k=0;k<30;k++){
+      ctx.save(); ctx.globalAlpha = .75;
+      ctx.translate((k*389.7 + Math.sin(time+k)*40) % W, (k*227.3 + time*(50 + k%6*22)) % (H+40) - 20);
+      ctx.rotate(time*(1 + k%3) + k);
+      ctx.fillStyle = [m.band,'#fff','#ff63b1','#58e1ff'][k%4]; ctx.fillRect(-9,-5,18 + k%3*5,10); ctx.restore();
     }
   }
-  // particules
-  ctx.fillStyle = c3;
-  for (let k=0;k<35;k++){
-    ctx.globalAlpha = .15 + (k%5)*.07;
-    const x = (k*397.3) % W, y = H - ((k*211.7 + time*(30 + k%7*14)) % H);
-    ctx.beginPath(); ctx.arc(x, y, 2 + k%4*1.5, 0, Math.PI*2); ctx.fill();
+
+  /* zone de texte */
+  const cx = wide && photo ? W*.72 : W/2;
+  const maxW = wide ? (photo ? W*.48 : W*.8) : W*.86;
+  const base = wide ? 125 : 112;
+  const [a,b,c] = split(phrases[i]);
+  const blocks = [];
+  if (a) blocks.push({...layout(a, base, maxW, 3), kind:'white'});
+  blocks.push({...layout(b, base*1.12, maxW-70, 2), kind:'band'});
+  if (c) blocks.push({...layout(c, base*.7, maxW, 2), kind:'white'});
+  const showCta = cfg.cta.trim() && (cfg.ctaAll || i === phrases.length-1);
+  const height = blocks.reduce((n,x) => n + x.lines.length*x.size*1.22 + 24, 0);
+  const ctaH = showCta ? 200 : 0, full = height + ctaH;
+  let y = !wide && photo ? H*(H/W>1.5 ? .83 : .95) - full : (H - full)/2 + 25;
+
+  const anim = i % 6, leave = i < phrases.length-1 ? clamp((dur()-local)/.4) : 1;
+  let n = 0, chars = Math.floor(Math.max(0,local-.2)*Math.max(16, phrases[i].length/(dur()*.4)));
+  for (const bl of blocks){
+    for (let li=0; li<bl.lines.length; li++){
+      let line = bl.lines[li]; const lh = bl.size*1.22, ly = y + lh/2, w = bl.widths[li];
+      const q2 = ease((local - .15 - n*.18)/.7), bounce = back((local - .15 - n*.18)/.75);
+      ctx.save(); ctx.translate(cx, ly); ctx.rotate(-.045); ctx.globalAlpha = q2*leave;
+      if (anim===0) ctx.translate((1-q2)*(n%2 ? -W : W)*.7, 0);           // glissement
+      if (anim===1) ctx.scale(Math.max(0,bounce), Math.max(0,bounce));    // zoom rebond
+      if (anim===2) ctx.translate(0, (bounce-1)*H*.6);                    // chute
+      if (anim===3){ ctx.rotate((1-q2)*(n%2?1:-1)*1.2); ctx.scale(.3+.7*q2,.3+.7*q2); } // rotation
+      if (anim===4){ ctx.globalAlpha = leave; }                           // machine à écrire
+      if (anim===5) ctx.scale(1 + (1-q2)*2.2, 1 + (1-q2)*2.2);            // impact
+      if (leave < 1) ctx.translate(0, -(1-leave)*90);
+      ctx.font = bl.font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      const shown = anim===4 ? line.slice(0,Math.max(0,chars)) : line; chars -= line.length;
+      if (bl.kind==='band' && shown){
+        ctx.fillStyle = m.band; ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8;
+        ctx.beginPath(); ctx.moveTo(-w/2-22,-lh*.5); ctx.lineTo(w/2+36,-lh*.5); ctx.lineTo(w/2+22,lh*.48); ctx.lineTo(-w/2-36,lh*.48); ctx.fill();
+        ctx.shadowColor = 'transparent'; ctx.fillStyle = '#12091f';
+      } else {
+        ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+      }
+      ctx.fillText(shown, -w/2, 4);
+      ctx.restore(); y += lh; n++;
+    }
+    y += 24;
   }
-  ctx.globalAlpha = 1;
-
-  const tall = H/W > 1.5, pad = W*.08, maxW = W - pad*2;
-  const top = tall ? H*.15 : H*.075;
-
-  // marque et logo
-  ctx.font = `800 40px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const logoH = 76, logoW = state.logo ? Math.min(220, state.logo.width/state.logo.height*logoH) : 0;
-  const bw = Math.min(ctx.measureText(state.brand).width, maxW - logoW - 20);
-  let bx = (W - logoW - bw - (logoW && bw ? 20 : 0))/2;
-  if (state.logo){
-    const r = Math.min(logoW/state.logo.width, logoH/state.logo.height);
-    ctx.drawImage(state.logo, bx, top - state.logo.height*r/2, state.logo.width*r, state.logo.height*r);
-    bx += logoW + 20;
+  if (showCta){
+    const k = Math.max(0, back((local-1.1)/.6)) * (local>1.8 ? 1 + .045*Math.sin((local-1.8)*7) : 1);
+    ctx.save(); ctx.translate(cx, y+95); ctx.rotate(-.03); ctx.scale(k,k); ctx.globalAlpha = leave;
+    ctx.font = `${s.it}${s.w} 54px ${s.font}`;
+    const label = '🛒  ' + cfg.cta, bw = Math.min(maxW, ctx.measureText(label).width + 110);
+    ctx.fillStyle = m.btn; ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+    ctx.beginPath(); ctx.roundRect(-bw/2,-62,bw,124,28); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label,0,4,bw-70);
+    ctx.restore();
   }
-  if (state.brand) ctx.fillText(state.brand, bx, top, bw);
-
-  // blocs de texte
-  const ti = fit(s.title, 108, 900, maxW, 4);
-  const su = fit(s.sub, 50, 500, maxW, 4);
-  const tH = ti.lines.length*ti.size*1.12, sH = su.lines.length*su.size*1.35;
-  const blockH = (s.badge?130:0) + tH + 35 + sH + (s.cta?190:0);
-  let y = s.img ? H*(tall?.8:.92) - blockH : (H - blockH)/2 + H*.025;
-  const out = i < state.scenes.length-1 ? clamp((s.dur - local)/.35) : 1;
-
-  const animate = (delay, fn) => {
-    const q = ease((local - delay)/.65);
-    ctx.save(); ctx.globalAlpha = q*out;
-    if (s.anim==='up') ctx.translate(0, (1-q)*100);
-    if (s.anim==='side') ctx.translate((1-q)*-W*.5, 0);
-    fn(); ctx.restore();
-  };
-
-  if (s.badge){
-    ctx.globalAlpha = out;
-    pill(s.badge, W/2, y+40, 36, c3, textOn(c3), back((local-.1)/.55), maxW);
-    y += 130;
-  }
-  let typed = s.anim==='type' ? Math.floor(Math.max(0, local-.2) * Math.max(18, s.title.length/(s.dur*.45))) : Infinity;
-  ti.lines.forEach((line,n) => {
-    const ly = y + n*ti.size*1.12 + ti.size/2;
-    const shown = line.slice(0, Math.max(0, typed)); typed -= line.length;
-    animate(.2 + n*.12, () => {
-      ctx.translate(W/2, ly);
-      if (s.anim==='pop'){ const k = back((local-.2-n*.12)/.7); ctx.scale(k,k); }
-      if (s.anim==='type') ctx.globalAlpha = out;
-      ctx.font = `900 ${ti.size}px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
-      ctx.fillStyle = '#fff'; ctx.fillText(shown, 0, 0);
-    });
-  });
-  y += tH + 12;
-  animate(.55, () => { ctx.fillStyle = c3; ctx.fillRect(W/2-70, y, 140, 8); });
-  y += 28;
-  su.lines.forEach((line,n) => animate(.7 + n*.08, () => {
-    ctx.font = `500 ${su.size}px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='top';
-    ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 14;
-    ctx.fillStyle = '#fff'; ctx.fillText(line, W/2, y + n*su.size*1.35);
-  }));
-  y += sH;
-  if (s.cta){
-    const pulse = local > 1.6 ? 1 + .045*Math.sin((local-1.6)*7) : 1;
-    ctx.globalAlpha = out;
-    pill(s.cta, W/2, y+120, 48, c3, textOn(c3), back((local-.95)/.6)*pulse, maxW);
-  }
-
-  // flash de transition + barre de progression
-  ctx.globalAlpha = i ? .5*(1 - clamp(local/.3)) : 0;
-  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = c3; ctx.fillRect(0, H-10, W*clamp(time/total()), 10);
+  /* marque et logo */
+  const top = H/W > 1.5 ? H*.12 : 80; let x = 55;
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 12;
+  if (logo){ const k = Math.min(200/logo.width, 90/logo.height); ctx.drawImage(logo,x,top-logo.height*k/2,logo.width*k,logo.height*k); x += logo.width*k + 20; }
+  ctx.font = `900 42px ${s.font}`; ctx.fillStyle = '#fff'; ctx.fillText(cfg.brand,x,top,W-x-40); ctx.restore();
+  /* transition */
+  if (i && local < .35){ ctx.fillStyle = m.band; ctx.fillRect(W*ease(local/.35),0,W,H); }
 }
 
-/* ---------- Lecture ---------- */
-function stopMusic(){ if (previewSrc){ previewSrc.stop(); previewSrc = null; } }
+/* ---------- Lecture et son ---------- */
+function stopMusic(){ if (src){ src.stop(); src = null; } }
 function startMusic(dest, offset){
-  const src = audioCtx.createBufferSource(), gain = audioCtx.createGain();
-  src.buffer = musicBuffer; src.loop = true; src.connect(gain); gain.connect(dest);
-  const now = audioCtx.currentTime, left = Math.max(.1, total()-offset);
-  gain.gain.setValueAtTime(1, now);
-  gain.gain.setValueAtTime(1, now + Math.max(0, left-1));
-  gain.gain.linearRampToValueAtTime(0, now + left);
-  src.start(0, offset % musicBuffer.duration);
-  return src;
+  const s = ac.createBufferSource(), g = ac.createGain(), now = ac.currentTime, left = Math.max(.1,total()-offset);
+  s.buffer = music; s.loop = true; s.connect(g); g.connect(dest);
+  g.gain.setValueAtTime(1,now); g.gain.setValueAtTime(1,now+Math.max(0,left-1)); g.gain.linearRampToValueAtTime(0,now+left);
+  s.start(0, offset % music.duration); return s;
 }
-function syncMusic(){
-  stopMusic();
-  if (playing && musicBuffer && !exporting){ audioCtx.resume(); previewSrc = startMusic(audioCtx.destination, t); }
-}
-let onEnd = null;
+function syncMusic(){ stopMusic(); if (playing && music && !muted && !exporting){ ac.resume(); src = startMusic(ac.destination,t); } }
+function setPlaying(v){ playing = v; $('play').textContent = v ? '⏸' : '▶'; syncMusic(); }
+const clock = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function loop(now){
-  const dt = Math.max(0, (now - last)/1000); last = now;
+  const dt = Math.max(0,(now-last)/1000); last = now;
   if (playing){
     t += dt;
     if (t >= total()){
-      if (exporting){ t = total() - .001; playing = false; if (onEnd) onEnd(); }
+      if (exporting){ t = total()-.001; playing = false; if (onEnd) onEnd(); }
       else { t = 0; syncMusic(); }
     }
   }
-  draw(Math.min(t, total()-.001));
-  $('seek').value = t/total()*1000;
-  $('time').textContent = `${t.toFixed(1)} / ${total().toFixed(1)} s`;
+  draw(Math.min(t,total()-.001));
+  $('seek').value = t/total()*1000; $('time').textContent = `${clock(t)} / ${clock(total())}`;
+  if (exporting) $('progress').value = t/total();
   requestAnimationFrame(loop);
 }
 
 /* ---------- Interface ---------- */
-const FIELDS = ['badge','title','sub','cta','anim','dur'];
-function sceneStart(n){ return state.scenes.slice(0,n).reduce((a,x)=>a+x.dur,0); }
-function refresh(){
-  const s = state.scenes[state.current];
-  FIELDS.forEach(f => $(f).value = s[f]);
-  $('img').value = '';
-  $('tabs').replaceChildren(...state.scenes.map((_,n) => {
-    const b = document.createElement('button');
-    b.textContent = 'Scène ' + (n+1); b.className = n===state.current ? 'on' : '';
-    b.onclick = () => { state.current = n; t = sceneStart(n) + Math.min(1.8, state.scenes[n].dur*.6); setPlaying(false); refresh(); };
-    return b;
-  }));
-  $('del').disabled = state.scenes.length < 2;
+function say(title, detail){ const b = document.createElement('b'); b.textContent = title; $('status').replaceChildren(b, detail); }
+function dirty(){
+  if (video){ URL.revokeObjectURL(video.url); video = null; }
+  $('download').disabled = $('share').disabled = true; $('ok').textContent = '🎬'; $('ok').classList.remove('done');
+  say('Aperçu en direct', 'Cliquez sur « Générer ma vidéo » quand le résultat vous plaît.');
 }
-function setPlaying(v){ playing = v; $('play').textContent = v ? '⏸' : '▶'; syncMusic(); }
-function save(){
-  try{
-    localStorage.setItem('pubstudio', JSON.stringify({colors:state.colors, brand:state.brand, format:$('format').value,
-      scenes:state.scenes.map(({img,...s}) => s)}));
-  }catch(e){}
+function update(){
+  parse(); const [W,H] = cfg.format.split('x').map(Number), q = +cfg.quality;
+  const w = Math.round(W*q), h = Math.round(H*q); if (cv.width!==w || cv.height!==h){ cv.width = w; cv.height = h; }
+  t = Math.min(t, total()-.001);
+  $('count').textContent = cfg.text.length + '/1000';
+  $('info').textContent = `${phrases.length} phrase(s) × ${dur()} s = ${total()} s`;
+  $('bDur').textContent = total() + ' secondes'; $('bQual').textContent = q===1 ? '1080p' : '720p'; $('bNum').textContent = phrases.length;
+  document.querySelectorAll('.type').forEach((el,n) => el.classList.toggle('on', n===cfg.type));
+  document.querySelectorAll('.model').forEach((el,n) => el.classList.toggle('on', n===cfg.model));
+  $('media').textContent = `${photos.length} photo(s) · ${logo?'logo ajouté':'aucun logo'} · ${musicName||'aucune musique'}`;
 }
-function restore(){
-  try{
-    const d = JSON.parse(localStorage.getItem('pubstudio'));
-    if (d && d.scenes.length){ state.colors=d.colors; state.brand=d.brand; $('format').value=d.format; state.scenes=d.scenes.map(s=>({...s,img:null})); }
-  }catch(e){}
+function changed(){ update(); dirty(); try{ localStorage.setItem('vidpro', JSON.stringify(cfg)); }catch(e){} }
+const FIELDS = ['text','format','dur','style','quality','brand','cta'];
+function fill(){
+  FIELDS.forEach(f => $(f).value = cfg[f]); $('ctaAll').checked = cfg.ctaAll;
+  const fx = document.querySelector('[data-el=fx]'); fx.classList.toggle('on',cfg.fx); fx.setAttribute('aria-pressed',cfg.fx);
 }
-function setSize(){ [cv.width, cv.height] = $('format').value.split('x').map(Number); }
-function setColors(){ ['c1','c2','c3'].forEach((id,n) => $(id).value = state.colors[n]); }
-
-FIELDS.forEach(f => $(f).addEventListener('input', e => {
-  let v = e.target.value;
-  if (f==='dur'){ v = parseFloat(v); if (!(v>=1.5 && v<=15)) return; }
-  state.scenes[state.current][f] = v; save();
-}));
-$('dur').addEventListener('change', e => e.target.value = state.scenes[state.current].dur);
-$('format').onchange = () => { setSize(); save(); };
-['c1','c2','c3'].forEach((id,n) => $(id).oninput = e => { state.colors[n] = e.target.value; save(); });
-$('brand').oninput = e => { state.brand = e.target.value; save(); };
-THEMES.forEach((th,n) => {
-  const b = document.createElement('button');
-  b.className = 'sw'; b.setAttribute('aria-label','Thème '+(n+1));
-  b.style.background = `linear-gradient(135deg,${th[0]} 40%,${th[1]} 65%,${th[2]})`;
-  b.onclick = () => { state.colors = [...th]; setColors(); save(); };
-  $('themes').append(b);
+function button(cls, html, click){ const b = document.createElement('button'); b.className = cls; b.innerHTML = html; b.onclick = click; return b; }
+TYPES.forEach((x,n) => $('types').append(button('type', `<em>${x[0]}</em>${x[1]}`, () => { cfg.type = n; cfg.cta = x[2]; fill(); changed(); })));
+MODELS.forEach((m,n) => {
+  const b = button('model', `<b>${m.icon}</b><span>${m.name}</span>`, () => { cfg.model = n; changed(); });
+  b.style.background = `linear-gradient(135deg,${m.c[0]},${m.c[1]})`; $('models').append(b);
 });
-function loadImage(file, done){
-  if (!file) return;
+FIELDS.forEach(f => $(f).addEventListener('input', e => {
+  cfg[f] = e.target.value; changed(); if (f==='dur' || f==='text'){ t = f==='dur' ? 0 : t; syncMusic(); }
+}));
+$('ctaAll').onchange = e => { cfg.ctaAll = e.target.checked; changed(); };
+
+const loadImg = file => new Promise((ok,ko) => {
   const url = URL.createObjectURL(file), im = new Image();
-  im.onload = () => { done(im); URL.revokeObjectURL(url); };
-  im.onerror = () => { $('status').textContent = 'Image illisible. Essayez un fichier JPG ou PNG.'; URL.revokeObjectURL(url); };
-  im.src = url;
-}
-$('img').onchange = e => { const s = state.scenes[state.current]; loadImage(e.target.files[0], im => s.img = im); };
-$('logo').onchange = e => loadImage(e.target.files[0], im => state.logo = im);
-$('noimg').onclick = () => { state.scenes[state.current].img = null; $('img').value=''; };
-$('music').onchange = async e => {
-  const file = e.target.files[0]; stopMusic(); musicBuffer = null;
-  if (!file) return;
-  try{
-    audioCtx = audioCtx || new AudioContext();
-    musicBuffer = await audioCtx.decodeAudioData(await file.arrayBuffer());
-    t = 0; setPlaying(true); $('status').textContent = 'Musique ajoutée.';
-  }catch(err){ $('status').textContent = 'Fichier audio illisible. Essayez un MP3.'; }
+  im.onload = () => { URL.revokeObjectURL(url); ok(im); }; im.onerror = () => { URL.revokeObjectURL(url); ko(); }; im.src = url;
+});
+$('fImage').onchange = async e => {
+  try{ photos = await Promise.all([...e.target.files].map(loadImg)); t = 0; changed(); syncMusic(); }
+  catch(err){ say('Image illisible','Utilisez des fichiers JPG ou PNG.'); }
 };
-$('add').onclick = () => {
-  state.scenes.splice(++state.current, 0, {badge:'',title:'Votre titre ici',sub:'Votre message',cta:'',anim:'up',dur:3,img:null});
-  t = sceneStart(state.current) + 1.8; setPlaying(false); refresh(); save();
+$('fLogo').onchange = async e => { if (!e.target.files[0]) return; try{ logo = await loadImg(e.target.files[0]); changed(); }catch(err){ say('Logo illisible','Utilisez un fichier JPG ou PNG.'); } };
+$('fMusic').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try{ ac = ac || new AudioContext(); music = await ac.decodeAudioData(await file.arrayBuffer()); musicName = file.name; t = 0; changed(); setPlaying(true); }
+  catch(err){ say('Musique illisible','Essayez un fichier MP3.'); }
 };
-$('del').onclick = () => {
-  state.scenes.splice(state.current,1); state.current = Math.max(0,state.current-1);
-  t = 0; setPlaying(false); refresh(); save();
+$('clear').onclick = () => { photos = []; logo = music = null; musicName = ''; stopMusic(); ['fImage','fLogo','fMusic'].forEach(i => $(i).value=''); changed(); };
+document.querySelector('.six').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const el = b.dataset.el;
+  if (el==='text') $('extra').style.display = $('extra').style.display==='flex' ? 'none' : 'flex';
+  if (el==='image') $('fImage').click();
+  if (el==='logo') $('fLogo').click();
+  if (el==='music') $('fMusic').click();
+  if (el==='fx'){ cfg.fx = !cfg.fx; fill(); changed(); }
+  if (el==='voice'){
+    if (!window.speechSynthesis){ say('Voix indisponible','Ce navigateur ne peut pas lire le texte.'); return; }
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(phrases.join('. ').replace(/\*/g,'')); u.lang = 'fr-FR'; speechSynthesis.speak(u);
+  }
 };
 $('play').onclick = () => setPlaying(!playing);
 $('seek').oninput = e => { t = e.target.value/1000*total(); setPlaying(false); };
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; syncMusic(); };
+$('full').onclick = () => { const r = $('screen').requestFullscreen; if (r) r.call($('screen')); };
 
-/* ---------- Export ---------- */
-$('export').onclick = async () => {
-  if (!window.MediaRecorder || !cv.captureStream){ $('status').textContent = 'Export non pris en charge ici. Utilisez Chrome ou Edge à jour.'; return; }
+/* ---------- Menu ---------- */
+function modal(title, ...nodes){ const h = document.createElement('h2'); h.textContent = title; $('dlgBody').replaceChildren(h,...nodes); if (!$('dlg').open) $('dlg').showModal(); }
+const getProjects = () => { try{ return JSON.parse(localStorage.getItem('vidpro-projets')) || []; }catch(e){ return []; } };
+function showProjects(note){
+  const list = getProjects(), nodes = [];
+  const info = document.createElement('p'); info.textContent = note || 'Les textes et réglages sont enregistrés, pas les photos ni la musique.'; nodes.push(info);
+  nodes.push(button('', '💾 Enregistrer le projet actuel', () => {
+    try{ localStorage.setItem('vidpro-projets', JSON.stringify([{...cfg},...list].slice(0,20))); showProjects('Projet enregistré.'); }
+    catch(e){ showProjects('Ce navigateur ne permet pas l\'enregistrement.'); }
+  }));
+  list.forEach((p,n) => {
+    const row = document.createElement('div'); row.className = 'proj';
+    const open = button('', '', () => { cfg = {...cfg,...p}; t = 0; fill(); changed(); syncMusic(); $('dlg').close(); });
+    open.textContent = `${p.brand || 'Projet'} — ${p.text.slice(0,35)}`;
+    row.append(open, button('', '🗑', () => { list.splice(n,1); try{ localStorage.setItem('vidpro-projets', JSON.stringify(list)); }catch(e){} showProjects(); }));
+    nodes.push(row);
+  });
+  modal('📁 Mes Projets', ...nodes);
+}
+$('navHome').onclick = () => scrollTo({top:0,behavior:'smooth'});
+$('navProj').onclick = () => showProjects();
+$('navModel').onclick = () => $('modelTitle').scrollIntoView({behavior:'smooth'});
+$('navHelp').onclick = () => { const o = document.createElement('ol'); o.innerHTML = '<li>Écrivez une phrase par ligne.</li><li>Choisissez le format, la durée et un modèle.</li><li>Ajoutez vos photos : la 1re va avec la 1re phrase, etc.</li><li>Cliquez sur « Générer ma vidéo » et gardez l\'onglet visible.</li><li>Téléchargez puis publiez la vidéo.</li>'; modal('❔ Aide', o); };
+$('close').onclick = () => $('dlg').close();
+
+/* ---------- Génération ---------- */
+$('generate').onclick = async () => {
+  if (!window.MediaRecorder || !cv.captureStream){ say('Génération impossible ici','Utilisez Chrome ou Edge à jour.'); return; }
   const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4',
     'video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-  const lock = v => { document.querySelectorAll('#panel input,#panel select,#panel textarea,#panel button,#play,#seek,#export').forEach(el => el.disabled = v); if (!v) refresh(); };
-  let src = null, stream = null, hidden = false;
+  const lock = v => document.querySelectorAll('#settings button,#settings input,#settings select,#settings textarea,aside button,#quality,#play,#seek,#mute').forEach(el => el.disabled = v);
+  let source = null, stream = null, hidden = false;
   const onHide = () => { if (document.hidden){ hidden = true; if (onEnd) onEnd(); } };
   try{
+    dirty(); if (window.speechSynthesis) speechSynthesis.cancel();
     exporting = true; stopMusic(); lock(true); playing = false; t = 0; draw(0);
     stream = cv.captureStream(30);
-    if (musicBuffer){
-      await audioCtx.resume();
-      const dest = audioCtx.createMediaStreamDestination();
-      stream.addTrack(dest.stream.getAudioTracks()[0]);
-      src = startMusic(dest, 0);
-    }
-    const rec = new MediaRecorder(stream, {mimeType:type, videoBitsPerSecond:8e6}), chunks = [];
+    if (music){ await ac.resume(); const d = ac.createMediaStreamDestination(); stream.addTrack(d.stream.getAudioTracks()[0]); source = startMusic(d,0); }
+    const rec = new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:+cfg.quality===1?8e6:5e6}), chunks = [];
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-    const stopped = new Promise((ok,ko) => { rec.onstop = ok; rec.onerror = ko; });
-    onEnd = () => { onEnd = null; playing = false; setTimeout(() => rec.state!=='inactive' && rec.stop(), 150); };
-    document.addEventListener('visibilitychange', onHide);
-    rec.start(500); last = performance.now(); playing = true;
-    $('status').textContent = '⏺ Enregistrement… Gardez cet onglet ouvert et visible.';
-    await stopped;
-    if (hidden) $('status').textContent = 'Export annulé : l\'onglet a été masqué. Relancez-le.';
+    const done = new Promise((ok,ko) => { rec.onstop = ok; rec.onerror = ko; });
+    onEnd = () => { onEnd = null; playing = false; setTimeout(() => rec.state!=='inactive' && rec.stop(),150); };
+    document.addEventListener('visibilitychange',onHide);
+    rec.start(500); last = performance.now(); playing = true; $('progress').style.display = 'block'; $('ok').textContent = '⏺';
+    say('Génération en cours…', `Environ ${total()} secondes. Gardez cet onglet ouvert et visible.`);
+    await done;
+    if (hidden){ $('ok').textContent = '⚠️'; say('Génération annulée','L\'onglet a été masqué. Relancez la génération.'); }
     else {
-      const ext = type.includes('mp4') ? 'mp4' : 'webm';
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob(chunks,{type})); a.download = 'publicite-facebook.' + ext;
-      a.textContent = `Télécharger la vidéo (.${ext})`;
-      $('status').replaceChildren('✅ Vidéo prête. ', a); a.click();
+      const ext = type.includes('mp4') ? 'mp4' : 'webm', blob = new Blob(chunks,{type});
+      video = {file:new File([blob],'publicite.'+ext,{type:type.split(';')[0]}), url:URL.createObjectURL(blob)};
+      $('download').disabled = $('share').disabled = false; $('ok').textContent = '✔'; $('ok').classList.add('done');
+      say('Votre vidéo est prête !', `Fichier ${ext.toUpperCase()} de ${(blob.size/1048576).toFixed(1)} Mo. Cliquez sur « Télécharger ».`);
     }
-  }catch(err){
-    console.error(err); $('status').textContent = 'L\'export a échoué. Essayez avec Chrome ou Edge à jour.';
-  }finally{
-    document.removeEventListener('visibilitychange', onHide);
-    if (src) src.stop(); if (stream) stream.getTracks().forEach(x => x.stop());
-    onEnd = null; exporting = false; lock(false); t = 0; setPlaying(true);
+  }catch(err){ console.error(err); $('ok').textContent = '⚠️'; say('La génération a échoué','Essayez en 720p avec Chrome ou Edge à jour.'); }
+  finally{
+    document.removeEventListener('visibilitychange',onHide);
+    if (source) source.stop(); if (stream) stream.getTracks().forEach(x => x.stop());
+    onEnd = null; exporting = false; lock(false); $('progress').style.display = 'none'; t = 0; setPlaying(true);
   }
 };
+$('download').onclick = () => { const a = document.createElement('a'); a.href = video.url; a.download = video.file.name; a.click(); };
+$('share').onclick = async () => {
+  if (navigator.canShare && navigator.canShare({files:[video.file]})){ try{ await navigator.share({files:[video.file]}); }catch(e){} }
+  else say('Partage direct indisponible','Téléchargez la vidéo puis ajoutez-la sur Facebook.');
+};
 
-restore(); setSize(); setColors(); $('brand').value = state.brand; refresh();
-requestAnimationFrame(loop);
+try{ const d = JSON.parse(localStorage.getItem('vidpro')); if (d) cfg = {...cfg,...d}; }catch(e){}
+fill(); update(); dirty(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
