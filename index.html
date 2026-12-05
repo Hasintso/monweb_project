@@ -110,7 +110,10 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
 .crow .ctl label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 .crow .txt{grid-column:1/-1}
 .crow.miss{opacity:.6}
-.slide{border:1px solid var(--v);border-radius:14px;padding:14px;margin:12px 0 4px;background:linear-gradient(160deg,#1b0f4a,#0f0e2c)}
+.slide{border:1px solid var(--v);margin:0 0 14px;background:linear-gradient(160deg,#1b0f4a,#0f0e2c)}
+#addPhotos{border:2px dashed var(--v2);border-radius:14px;padding:22px 12px;text-align:center;cursor:pointer;background:#17103c;line-height:1.6;margin-top:6px;font-size:15px}
+#addPhotos:hover,#addPhotos.over{background:#2d1670;box-shadow:0 0 18px #a43cff88}
+#addPhotos span{display:block;color:var(--muted);font-size:12px}
 .slide h3:first-child{margin-top:0;font-size:15px}
 .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 4px}
 .presets button{padding:9px 4px;font-size:12px;font-weight:600}
@@ -134,12 +137,9 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
 
 <main>
 <h1>🚀 Créateur de Vidéos Publicitaires <span class="pro">PRO</span></h1>
-<div class="grid">
-<section class="card" id="settings">
-  <h2>🎬 <span class="pro">1.</span> Paramètres de votre vidéo</h2>
-  <div class="slide">
+<section class="card slide">
     <h3>📸 Diaporama photos <small>(plusieurs photos animées, jusqu'à 20)</small></h3>
-    <button class="go" id="addPhotos" style="margin-top:6px;padding:13px;font-size:15px">＋ Ajouter des photos</button>
+    <div id="addPhotos" tabindex="0" role="button">📥 <b>Glissez vos photos ici</b> (par exemple 4 d'un coup)<span>ou cliquez pour les choisir · elles défilent une par une</span></div>
     <div id="gallery"></div>
     <button id="shuf" style="padding:6px 10px;margin-top:8px;font-size:12px">🔀 Mélanger l'ordre</button>
     <h3>🎨 Modèles prêts à l'emploi <small>(un clic = mouvement + transition + filtre + durée)</small></h3>
@@ -156,7 +156,10 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
     </div>
     <label class="check" style="margin-top:10px"><input type="checkbox" id="photoOnly"> Photos seules, sans texte (durée de la vidéo = photos × durée)</label>
     <div class="hint" id="bgInfo" aria-live="polite"></div>
-  </div>
+</section>
+<div class="grid">
+<section class="card" id="settings">
+  <h2>🎬 <span class="pro">1.</span> Paramètres de votre vidéo</h2>
   <h3>Type de projet</h3>
   <div class="four" id="types"></div>
 
@@ -804,15 +807,22 @@ function gallery(){
 }
 function refreshPhotos(){ gallery(); changed(); }
 $('addPhotos').onclick = () => $('fImage').click();
-$('fImage').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
-  let bad = 0, extra = 0;
+$('addPhotos').onkeydown = e => { if (e.key==='Enter' || e.key===' '){ e.preventDefault(); $('fImage').click(); } };
+['dragenter','dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('addPhotos').classList.add('over'); }));
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('addPhotos').classList.remove('over'); });
+document.addEventListener('drop', e => { e.preventDefault(); $('addPhotos').classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+$('fImage').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addFiles(f); };
+async function addFiles(files){
+  files = files.filter(f => f.type.startsWith('image/')); if (!files.length) return;
+  const first = photos.length === 0; let bad = 0, extra = 0;
   for (const file of files){
     if (photos.length >= 20){ extra++; continue; }
     try{ photos.push(shrink(await loadImg(file))); }catch(err){ bad++; }
   }
+  if (first && photos.length > 1){ cfg.photoOnly = true; cfg.photoMode = 'plein'; if (cfg.bgDur==='texte') cfg.bgDur = '3'; fill(); }
   t = 0; refreshPhotos(); syncMusic();
   if (bad || extra) say('Certaines images n\'ont pas été ajoutées', `${bad} illisible(s), ${extra} au-delà de la limite de 20.`);
+  else if (first && photos.length > 1) say('Diaporama prêt', `${photos.length} photos, une par une. Changez « Durée par photo » pour aller plus vite ou plus lentement.`);
 };
 $('fLogo').onchange = async e => { if (!e.target.files[0]) return; try{ logo = await loadImg(e.target.files[0]); changed(); }catch(err){ say('Logo illisible','Utilisez un fichier JPG ou PNG.'); } };
 $('fMusic').onchange = async e => {
@@ -982,7 +992,7 @@ async function render(progress){
 }
 $('generate').onclick = async () => {
   if (!window.VideoEncoder){ say('Génération impossible ici','Ouvrez la page en HTTPS avec Chrome ou Edge à jour.'); return; }
-  const lock = v => document.querySelectorAll('#settings button,#settings input,#settings select,#settings textarea,aside button,#quality,#play,#seek,#mute').forEach(el => el.disabled = v);
+  const lock = v => document.querySelectorAll('.slide button,.slide input,.slide select,#settings button,#settings input,#settings select,#settings textarea,aside button,#quality,#play,#seek,#mute').forEach(el => el.disabled = v);
   try{
     dirty(); if (window.speechSynthesis) speechSynthesis.cancel();
     exporting = true; stopMusic(); lock(true);
@@ -1002,6 +1012,7 @@ $('share').onclick = async () => {
 
 try{ const d = JSON.parse(localStorage.getItem('vidpro')); if (d) cfg = {...cfg,...d}; }catch(e){}
 if (cfg.pShow==='texte') cfg.pShow = 'pointe';
+try{ if (!localStorage.getItem('vidpro-v2')){ if (cfg.photoMode==='moitie') cfg.photoMode = 'plein'; localStorage.setItem('vidpro-v2','1'); } }catch(e){}
 [0.5,1,1.5,2,2.5,3,4,5,6,8,10].forEach(n => $('bgDur').add(new Option(n + (n>1?' secondes':' seconde'), n)));
 const PRESETS = [['🎬 Cinéma',{bgMove:'zoomin',bgAnim:'fondu',bgFilter:'cine',bgDur:'4',bgTr:'1'}],
   ['⚡ Dynamique',{bgMove:'auto',bgAnim:'varie',bgFilter:'vif',bgDur:'1.5',bgTr:'0.3'}],
