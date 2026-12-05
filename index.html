@@ -156,7 +156,7 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
       <div><h3><label for="bgTr">⚡ Vitesse transition</label></h3><select id="bgTr"><option value="0.3">Rapide</option><option value="0.6">Normale</option><option value="1">Lente</option></select></div>
       <div><h3><label for="photoMode">▣ Affichage</label></h3><select id="photoMode"><option value="plein">Plein écran</option><option value="moitie">Moitié (paysage)</option></select></div>
     </div>
-    <div class="three"><div><h3><label for="art">🖌 Style dessin</label></h3><select id="art"><option value="none">Photo normale</option><option value="crayon">✏️ Dessin crayon</option><option value="encre">🖋 Dessin HD (encre)</option><option value="bd">🎨 Dessin animé (gros traits noirs)</option><option value="bdcouleur">🖍 Dessin animé (couleur)</option><option value="mangacolor">🖋 Manga couleur (encre + hachures)</option><option value="noiror">✨ Illustration Noir et Or</option><option value="illus">🌳 Illustration (vectorielle)</option><option value="eau">💧 Eau</option><option value="feueau">🔥💧 Feu et Eau</option><option value="vitrail">⛪ Vitrail (verre et plomb)</option><option value="neon">💜 Néon (lumière dans la nuit)</option><option value="manga">📖 Manga (noir et blanc tramé)</option><option value="mangaaction">💥 Manga action (lignes de vitesse)</option><option value="anime">🌟 Anime (couleur)</option><option value="aquarelle">🌸 Aquarelle</option><option value="relief">🧊 Relief 3D (effet)</option></select></div></div>
+    <div class="three"><div><h3><label for="art">🖌 Style dessin</label></h3><select id="art"><option value="none">Photo normale</option><option value="crayon">✏️ Dessin crayon</option><option value="encre">🖋 Dessin HD (encre)</option><option value="bd">🎨 Dessin animé (gros traits noirs)</option><option value="bdcouleur">🖍 Dessin animé (couleur)</option><option value="mangacolor">🖋 Manga couleur (encre + hachures)</option><option value="jungle">🐆 Jungle (lumière et détails)</option><option value="jungleau">🐆💧 Jungle et Eau</option><option value="noiror">✨ Illustration Noir et Or</option><option value="illus">🌳 Illustration (vectorielle)</option><option value="eau">💧 Eau</option><option value="feueau">🔥💧 Feu et Eau</option><option value="vitrail">⛪ Vitrail (verre et plomb)</option><option value="neon">💜 Néon (lumière dans la nuit)</option><option value="manga">📖 Manga (noir et blanc tramé)</option><option value="mangaaction">💥 Manga action (lignes de vitesse)</option><option value="anime">🌟 Anime (couleur)</option><option value="aquarelle">🌸 Aquarelle</option><option value="relief">🧊 Relief 3D (effet)</option></select></div></div>
     <h3 id="frLabel">🧍 Cadrage : toutes les photos</h3>
     <div class="hint">Cliquez sur une photo pour l'agrandir. Cliquez sur 🎯 sous une miniature pour ne cadrer que celle-ci (re-cliquez pour revenir à toutes).</div>
     <div class="three">
@@ -746,6 +746,44 @@ function noiror(s,w,h){   /* illustration sombre de luxe : contours dorés lumin
   g.filter = 'none'; g.globalAlpha = 1;
   return c;
 }
+function jungle(s,w,h){   /* jungle : détails nets, ombres turquoise, lumière chaude, rayons, bokeh */
+  const [c,g] = mk(w,h); g.filter = 'saturate(1.35) contrast(1.12)'; g.drawImage(s,0,0); g.filter = 'none';
+  const [bl,bgx] = mk(w,h); bgx.filter = 'blur(' + Math.max(3,Math.round(w/110)) + 'px)'; bgx.drawImage(c,0,0); bgx.filter = 'none';
+  const d = g.getImageData(0,0,w,h), p = d.data, B = bgx.getImageData(0,0,w,h).data;
+  for (let o=0;o<p.length;o+=4){
+    const L = (p[o]*.3 + p[o+1]*.59 + p[o+2]*.11)/255, sh = 1-L, r = p[o] + (p[o]-B[o]), gg = p[o+1] + (p[o+1]-B[o+1]), b = p[o+2] + (p[o+2]-B[o+2]);   /* clarté locale */
+    p[o] = r + L*14 - sh*12; p[o+1] = gg + L*8 + sh*6; p[o+2] = b - L*12 + sh*16;   /* ombres turquoise, hautes lumières chaudes */
+  }
+  g.putImageData(d,0,0);
+  const [c2,g2] = mk(w,h); g2.filter = 'blur(' + Math.max(4,Math.round(w/60)) + 'px) brightness(1.25) saturate(1.2)'; g2.drawImage(c,0,0);
+  g.globalCompositeOperation = 'screen'; g.globalAlpha = .28; g.drawImage(c2,0,0); g.globalAlpha = 1;
+  const ox = w*.3, oy = -h*.05, lg = g.createRadialGradient(ox,h*.05,0,ox,h*.05,w*.65);   /* soleil en haut à gauche */
+  lg.addColorStop(0,'rgba(255,246,175,.6)'); lg.addColorStop(1,'rgba(255,246,175,0)'); g.fillStyle = lg; g.fillRect(0,0,w,h);
+  g.filter = 'blur(' + Math.max(3,Math.round(w/120)) + 'px)';
+  for (let k=0;k<6;k++){   /* rayons de lumière */
+    const a = -.25 + k*.17 + hsh(k,1)*.05, wa = .03 + hsh(k,2)*.03, Ln = h*1.5;
+    g.fillStyle = 'rgba(255,250,200,' + (.05 + hsh(k,3)*.05).toFixed(3) + ')'; g.beginPath(); g.moveTo(ox,oy);
+    g.lineTo(ox + Math.sin(a-wa)*Ln, oy + Math.cos(a-wa)*Ln); g.lineTo(ox + Math.sin(a+wa)*Ln, oy + Math.cos(a+wa)*Ln); g.closePath(); g.fill();
+  }
+  g.filter = 'blur(2px)';
+  for (let k=0;k<16;k++){   /* bokeh dans le feuillage du haut */
+    const x = hsh(k,4)*w, y = hsh(k,5)*h*.42, r = w*(.012 + hsh(k,6)*.025);
+    g.fillStyle = hsh(k,7) < .5 ? 'rgba(255,245,170,' + (.1 + hsh(k,8)*.14).toFixed(3) + ')' : 'rgba(120,230,220,' + (.08 + hsh(k,8)*.12).toFixed(3) + ')';
+    g.beginPath(); g.arc(x,y,r,0,6.283); g.fill();
+  }
+  g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+  const vg = g.createRadialGradient(w/2,h*.5,Math.min(w,h)*.3,w/2,h*.5,Math.hypot(w,h)*.62);   /* bords vert sombre */
+  vg.addColorStop(0,'rgba(2,24,20,0)'); vg.addColorStop(1,'rgba(2,24,20,.6)'); g.fillStyle = vg; g.fillRect(0,0,w,h);
+  return c;
+}
+function jungleau(s,w,h){   /* jungle en haut, eau qui monte par endroits (masque organique) */
+  const J = jungle(s,w,h), E = eau(s,w,h), jg = J.getContext('2d'), jd = jg.getImageData(0,0,w,h), jp = jd.data, ep = E.getContext('2d').getImageData(0,0,w,h).data, K = 6/w;
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++){
+    const o = (y*w+x)*4, q = fbm2(x*K*.8,y*K*.8)*.65 + (y/h)*.55 - .1, m0 = Math.max(0,Math.min(1,(q-.4)/.35)), m = m0*m0*(3-2*m0)*.9;
+    jp[o] = jp[o]*(1-m) + ep[o]*m; jp[o+1] = jp[o+1]*(1-m) + ep[o+1]*m; jp[o+2] = jp[o+2]*(1-m) + ep[o+2]*m;
+  }
+  jg.putImageData(jd,0,0); return J;
+}
 function makeArt(ph, st){
   const k = Math.min(1, (ph.vid ? 640 : 1280)/Math.max(ph.width,ph.height)), w = Math.round(ph.width*k), h = Math.round(ph.height*k), s = flat(ph,w,h), [c,g] = mk(w,h);
   if (st==='manga' || st==='mangaaction'){
@@ -753,6 +791,7 @@ function makeArt(ph, st){
     if (st==='mangaaction') speed(g,w,h);
     Object.defineProperty(c,'fr',{get:() => ph.fr}); return c;
   }
+  if (st==='jungle' || st==='jungleau'){ const t = st==='jungle' ? jungle(s,w,h) : jungleau(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
   if (st==='noiror'){ const t = noiror(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
   if (st==='illus'){ const t = illus(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
   if (st==='eau'){ const t = eau(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
