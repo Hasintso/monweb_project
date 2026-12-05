@@ -52,7 +52,7 @@ select,input[type=text]{width:100%;background:var(--field);border:1px solid var(
 .six button.on{border-color:var(--v2);background:#2d1670}
 #gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
 #gallery figure{background:var(--field);border:1px solid var(--line);border-radius:9px;overflow:hidden;position:relative}
-#gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+#gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#0b0a22}
 #gallery figcaption{display:flex}#gallery figcaption button{flex:1;border:0;border-radius:0;padding:5px 0;font-size:12px}
 #gallery b{position:absolute;top:4px;left:4px;background:#000b;border-radius:6px;padding:1px 7px;font-size:12px}
 #extra{margin-top:10px;display:none;gap:8px;flex-direction:column;padding:12px;border:1px dashed var(--line);border-radius:10px}
@@ -157,7 +157,7 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
       <div><h3><label for="photoMode">▣ Affichage</label></h3><select id="photoMode"><option value="plein">Plein écran</option><option value="moitie">Moitié (paysage)</option></select></div>
     </div>
     <h3 id="frLabel">🧍 Cadrage : toutes les photos</h3>
-    <div class="hint">Cliquez sur une miniature pour cadrer une seule photo (re-cliquez pour revenir à toutes).</div>
+    <div class="hint">Cliquez sur une photo pour l'agrandir. Cliquez sur 🎯 sous une miniature pour ne cadrer que celle-ci (re-cliquez pour revenir à toutes).</div>
     <div class="three">
       <div><h3><label for="frMode">Partie affichée</label></h3><select id="frMode"></select></div>
       <div><h3><label for="frZoom">🔍 Zoom</label></h3><input type="range" id="frZoom" min="1" max="3" step="0.05"></div>
@@ -228,7 +228,7 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
     <label for="cta">Texte du bouton (vide = aucun)</label><input type="text" id="cta" maxlength="30">
     <label class="check"><input type="checkbox" id="ctaAll"> Afficher le bouton sur toutes les phrases</label>
   </div>
-  <input type="file" id="fImage" accept="image/*" multiple hidden>
+  <input type="file" id="fImage" accept="image/*,.heic,.heif,.avif,.webp,.jfif,.tif,.tiff,.bmp,.gif,.svg" multiple hidden>
   <input type="file" id="fLogo" accept="image/*" hidden>
   <input type="file" id="fMusic" accept="audio/*" hidden>
   <div class="hint" id="media">Aucune photo, aucun logo, aucune musique.</div>
@@ -278,7 +278,7 @@ const STYLES = {
   impact:{font:'Impact,"Arial Narrow",system-ui,sans-serif',it:'',w:900}
 };
 let cfg = {text:'Voulez-vous une robe ?\nAvez-vous besoin d\'un pantalon ?\nCherchez-vous de belles chaussures ?\nTout est disponible chez nous !',
-  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie',bgMove:'auto',bgFilter:'none',bgTr:'0.6',photoOnly:false,frame:{key:'plein',mode:'cover',zoom:1,pos:30},presenter:0,pSide:'droite',pShow:'pointe',pType:'buste',cast:[]};
+  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie',bgMove:'auto',bgFilter:'none',bgTr:'0.6',photoOnly:false,frame:{key:'auto',mode:'auto',zoom:1,pos:15},presenter:0,pSide:'droite',pShow:'pointe',pType:'buste',cast:[]};
 let phrases = [], photos = [], logo = null, music = null, musicName = '';
 let t = 0, playing = true, muted = false, exporting = false, video = null, last = performance.now();
 let ac = null, src = null;
@@ -419,13 +419,16 @@ function layout(text, size, maxW, maxLines){
   }
   return {lines, size, widths:lines.map(l => ctx.measureText(l).width), font:ctx.font};
 }
-const FRAMES = {plein:["Remplir l'écran",{mode:'cover',zoom:1,pos:30}],entier:['Tête aux pieds (photo entière)',{mode:'fit',zoom:1,pos:50}],
+const FRAMES = {auto:['Automatique (personne entière)',{mode:'auto',zoom:1,pos:15}],plein:["Remplir l'écran",{mode:'cover',zoom:1,pos:30}],entier:['Tête aux pieds (photo entière)',{mode:'fit',zoom:1,pos:20}],
   tete:['Visage (zoom sur la tête)',{mode:'cover',zoom:1.6,pos:0}],haut:['Haut du corps',{mode:'cover',zoom:1.1,pos:8}],
   sanstete:['Sans la tête',{mode:'cover',zoom:1.15,pos:50}],vetement:['Zoom sur le vêtement',{mode:'cover',zoom:1.9,pos:45}],pieds:['Bas du corps / chaussures',{mode:'cover',zoom:1.2,pos:100}]};
 const c01 = v => Math.max(0, Math.min(1, v));
 function drawFramed(g, img, x, y, w, h, zoom, dx, dy){
-  const fr = img.fr || cfg.frame, z = (fr.zoom || 1)*zoom, pos = (fr.pos ?? 30)/100;
-  if (fr.mode==='fit'){
+  const fr = img.fr || cfg.frame, pos = (fr.pos ?? 30)/100;
+  let mode = fr.mode;
+  if (mode==='auto'){ const a = img.width/img.height, b = w/h; mode = Math.max(a/b,b/a) < 1.25 ? 'cover' : 'fit'; }
+  const z = (fr.zoom || 1)*(mode==='fit' ? 1 + (zoom-1)*.4 : zoom);
+  if (mode==='fit'){
     const key = w + 'x' + h;
     if (img.bgk !== key){
       const c = img.bgc || (img.bgc = document.createElement('canvas')); c.width = Math.max(8,Math.round(w/40)); c.height = Math.max(8,Math.round(h/40));
@@ -823,7 +826,7 @@ function shrink(im){
   c.width = Math.max(1,Math.round(im.width*k)); c.height = Math.max(1,Math.round(im.height*k));
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   const t = document.createElement('canvas'); t.width = 200; t.height = 150;
-  const r = Math.max(200/c.width,150/c.height); t.getContext('2d').drawImage(c,(200-c.width*r)/2,(150-c.height*r)/2,c.width*r,c.height*r);
+  const tg = t.getContext('2d'), r = Math.min(200/c.width,150/c.height); tg.fillStyle = '#0b0a22'; tg.fillRect(0,0,200,150); tg.drawImage(c,(200-c.width*r)/2,(150-c.height*r)/2,c.width*r,c.height*r);
   c.thumb = t.toDataURL(); return c;
 }
 function gallery(){
@@ -831,9 +834,10 @@ function gallery(){
   const move = (a,b) => { [photos[a],photos[b]] = [photos[b],photos[a]]; sel = -1; refreshPhotos(); };
   $('gallery').replaceChildren(...photos.map((ph,n) => {
     const f = document.createElement('figure'), im = new Image(), num = document.createElement('b'), bar = document.createElement('figcaption');
-    im.src = ph.thumb; im.alt = 'Image ' + (n+1); num.textContent = n+1; f.classList.toggle('sel', n===sel); im.onclick = () => { sel = sel===n ? -1 : n; gallery(); frameUI(); };
+    im.src = ph.thumb; im.alt = 'Image ' + (n+1); num.textContent = n+1; f.classList.toggle('sel', n===sel); im.title = 'Cliquer pour agrandir'; im.onclick = () => openPhoto(n);
     const act = (text,label,fn,off) => { const b = button('',text,fn); b.setAttribute('aria-label',label); b.disabled = off; bar.append(b); };
     act('◀','Avancer',() => move(n,n-1), n===0);
+    act('🎯','Cadrer cette photo',() => { sel = sel===n ? -1 : n; gallery(); frameUI(); }, false);
     act('✕','Supprimer',() => { photos.splice(n,1); sel = -1; refreshPhotos(); }, false);
     act('▶','Reculer',() => move(n,n+1), n===photos.length-1);
     f.append(im,num,bar); return f;
@@ -846,16 +850,26 @@ $('addPhotos').onkeydown = e => { if (e.key==='Enter' || e.key===' '){ e.prevent
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('addPhotos').classList.remove('over'); });
 document.addEventListener('drop', e => { e.preventDefault(); $('addPhotos').classList.remove('over'); addFiles([...e.dataTransfer.files]); });
 $('fImage').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addFiles(f); };
+async function loadPhoto(file){
+  try{ if (window.createImageBitmap){ const b = await createImageBitmap(file); if (b.width && b.height) return b; } }catch(e){}
+  const im = await loadImg(file); if (!im.width || !im.height) throw new Error('vide'); return im;
+}
+function openPhoto(n){
+  const ph = photos[n]; if (!ph) return;
+  const c = document.createElement('canvas'); c.width = ph.width; c.height = ph.height; c.getContext('2d').drawImage(ph,0,0);
+  c.style.cssText = 'display:block;width:100%;max-height:75vh;object-fit:contain;border-radius:10px;margin-top:10px;background:#000';
+  modal('Photo ' + (n+1) + ' (' + ph.width + '×' + ph.height + ')', c); $('dlg').style.width = 'min(820px,94vw)';
+}
 async function addFiles(files){
-  files = files.filter(f => f.type.startsWith('image/')); if (!files.length) return;
-  const first = photos.length === 0; let bad = 0, extra = 0;
+  files = files.filter(f => f.type.startsWith('image/') || /\.(jpe?g|jfif|png|gif|webp|avif|bmp|svg|tiff?|heic|heif|ico)$/i.test(f.name)); if (!files.length) return;
+  const first = photos.length === 0; let bad = 0, extra = 0, heic = 0;
   for (const file of files){
     if (photos.length >= 20){ extra++; continue; }
-    try{ photos.push(shrink(await loadImg(file))); }catch(err){ bad++; }
+    try{ const im = await loadPhoto(file); photos.push(shrink(im)); if (im.close) im.close(); }catch(err){ bad++; if (/\.hei[cf]$/i.test(file.name)) heic++; }
   }
   if (first && photos.length > 1){ cfg.photoOnly = true; cfg.photoMode = 'plein'; if (cfg.bgDur==='texte') cfg.bgDur = '3'; fill(); }
   t = 0; refreshPhotos(); syncMusic();
-  if (bad || extra) say('Certaines images n\'ont pas été ajoutées', `${bad} illisible(s), ${extra} au-delà de la limite de 20.`);
+  if (bad || extra) say('Certaines images n\'ont pas été ajoutées', `${bad} illisible(s), ${extra} au-delà de la limite de 20.` + (heic ? ' Les photos HEIC (iPhone) ne sont pas lues par ce navigateur : enregistrez-les en JPG.' : ''));
   else if (first && photos.length > 1) say('Diaporama prêt', `${photos.length} photos, une par une. Changez « Durée par photo » pour aller plus vite ou plus lentement.`);
 };
 $('fLogo').onchange = async e => { if (!e.target.files[0]) return; try{ logo = await loadImg(e.target.files[0]); changed(); }catch(err){ say('Logo illisible','Utilisez un fichier JPG ou PNG.'); } };
@@ -883,7 +897,7 @@ $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '�
 $('full').onclick = () => { const r = $('screen').requestFullscreen; if (r) r.call($('screen')); };
 
 /* ---------- Menu ---------- */
-function modal(title, ...nodes){ const h = document.createElement('h2'); h.textContent = title; $('dlgBody').replaceChildren(h,...nodes); if (!$('dlg').open) $('dlg').showModal(); }
+function modal(title, ...nodes){ $('dlg').style.width = ''; const h = document.createElement('h2'); h.textContent = title; $('dlgBody').replaceChildren(h,...nodes); if (!$('dlg').open) $('dlg').showModal(); }
 const getProjects = () => { try{ return JSON.parse(localStorage.getItem('vidpro-projets')) || []; }catch(e){ return []; } };
 function showProjects(note){
   const list = getProjects(), nodes = [];
@@ -1046,6 +1060,7 @@ $('share').onclick = async () => {
 
 try{ const d = JSON.parse(localStorage.getItem('vidpro')); if (d) cfg = {...cfg,...d}; }catch(e){}
 if (cfg.pShow==='texte') cfg.pShow = 'pointe';
+try{ if (!localStorage.getItem('vidpro-v3')){ if (cfg.frame && cfg.frame.key==='plein') cfg.frame = {key:'auto',mode:'auto',zoom:1,pos:15}; localStorage.setItem('vidpro-v3','1'); } }catch(e){}
 try{ if (!localStorage.getItem('vidpro-v2')){ if (cfg.photoMode==='moitie') cfg.photoMode = 'plein'; localStorage.setItem('vidpro-v2','1'); } }catch(e){}
 [0.5,1,1.5,2,2.5,3,4,5,6,8,10].forEach(n => $('bgDur').add(new Option(n + (n>1?' secondes':' seconde'), n)));
 const PRESETS = [['🎬 Cinéma',{bgMove:'zoomin',bgAnim:'fondu',bgFilter:'cine',bgDur:'4',bgTr:'1'}],
