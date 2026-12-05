@@ -746,32 +746,50 @@ function noiror(s,w,h){   /* illustration sombre de luxe : contours dorés lumin
   g.filter = 'none'; g.globalAlpha = 1;
   return c;
 }
-function jungle(s,w,h){   /* jungle : détails nets, ombres turquoise, lumière chaude, rayons, bokeh */
-  const [c,g] = mk(w,h); g.filter = 'saturate(1.35) contrast(1.12)'; g.drawImage(s,0,0); g.filter = 'none';
+function frond(g,x,y,ang,len,curve){   /* feuille de palmier dessinée à la main */
+  const n = 26; let px = x, py = y, a = ang;
+  for (let i=0;i<n;i++){
+    const t = i/n, seg = len/n; a += curve/n; px += Math.cos(a)*seg; py += Math.sin(a)*seg;
+    const ll = len*.24*Math.sin(Math.PI*(.1 + .9*t))*(1 - t*.25);
+    for (const sd of [-1,1]){ const la = a + sd*1.0;
+      g.beginPath(); g.moveTo(px,py); g.lineTo(px + Math.cos(la)*ll, py + Math.sin(la)*ll); g.lineTo(px + Math.cos(a)*seg*1.7, py + Math.sin(a)*seg*1.7); g.closePath(); g.fill(); }
+  }
+}
+function jungle(s,w,h){   /* jungle : fond teinté vert/turquoise, feuillages, rayons, bokeh, détails nets */
+  const [c,g] = mk(w,h); g.filter = 'saturate(1.4) contrast(1.15)'; g.drawImage(s,0,0); g.filter = 'none';
   const [bl,bgx] = mk(w,h); bgx.filter = 'blur(' + Math.max(3,Math.round(w/110)) + 'px)'; bgx.drawImage(c,0,0); bgx.filter = 'none';
   const d = g.getImageData(0,0,w,h), p = d.data, B = bgx.getImageData(0,0,w,h).data;
   for (let o=0;o<p.length;o+=4){
-    const L = (p[o]*.3 + p[o+1]*.59 + p[o+2]*.11)/255, sh = 1-L, r = p[o] + (p[o]-B[o]), gg = p[o+1] + (p[o+1]-B[o+1]), b = p[o+2] + (p[o+2]-B[o+2]);   /* clarté locale */
-    p[o] = r + L*14 - sh*12; p[o+1] = gg + L*8 + sh*6; p[o+2] = b - L*12 + sh*16;   /* ombres turquoise, hautes lumières chaudes */
+    const i = o>>2, yy = ((i/w)|0)/h, xx = (i%w)/w;
+    const mx = Math.max(p[o],p[o+1],p[o+2]), mn = Math.min(p[o],p[o+1],p[o+2]), sat = (mx-mn)/(mx+1);
+    const L = (p[o]*.3 + p[o+1]*.59 + p[o+2]*.11)/255, sh = 1-L, r = p[o] + (p[o]-B[o]), gg = p[o+1] + (p[o+1]-B[o+1]), b = p[o+2] + (p[o+2]-B[o+2]);
+    let R = r + L*14 - sh*12, G = gg + L*8 + sh*6, Bl = b - L*12 + sh*16;
+    const wash = Math.pow(1-sat,2)*.62*(.75 + .25*L);   /* les zones grises/neutres deviennent jungle */
+    const tr = 160 - 150*yy + 30*(1-xx)*(1-yy), tg = 210 - 130*yy, tb = 85 - 15*yy + 20*yy*xx;
+    p[o] = R*(1-wash) + tr*wash*(.55+.6*L); p[o+1] = G*(1-wash) + tg*wash*(.55+.6*L); p[o+2] = Bl*(1-wash) + tb*wash*(.55+.6*L);
   }
   g.putImageData(d,0,0);
   const [c2,g2] = mk(w,h); g2.filter = 'blur(' + Math.max(4,Math.round(w/60)) + 'px) brightness(1.25) saturate(1.2)'; g2.drawImage(c,0,0);
-  g.globalCompositeOperation = 'screen'; g.globalAlpha = .28; g.drawImage(c2,0,0); g.globalAlpha = 1;
-  const ox = w*.3, oy = -h*.05, lg = g.createRadialGradient(ox,h*.05,0,ox,h*.05,w*.65);   /* soleil en haut à gauche */
-  lg.addColorStop(0,'rgba(255,246,175,.6)'); lg.addColorStop(1,'rgba(255,246,175,0)'); g.fillStyle = lg; g.fillRect(0,0,w,h);
+  g.globalCompositeOperation = 'screen'; g.globalAlpha = .3; g.drawImage(c2,0,0); g.globalAlpha = 1;
+  const ox = w*.3, oy = -h*.05, lg = g.createRadialGradient(ox,h*.05,0,ox,h*.05,w*.7);   /* soleil en haut à gauche */
+  lg.addColorStop(0,'rgba(255,246,175,.75)'); lg.addColorStop(1,'rgba(255,246,175,0)'); g.fillStyle = lg; g.fillRect(0,0,w,h);
   g.filter = 'blur(' + Math.max(3,Math.round(w/120)) + 'px)';
-  for (let k=0;k<6;k++){   /* rayons de lumière */
-    const a = -.25 + k*.17 + hsh(k,1)*.05, wa = .03 + hsh(k,2)*.03, Ln = h*1.5;
-    g.fillStyle = 'rgba(255,250,200,' + (.05 + hsh(k,3)*.05).toFixed(3) + ')'; g.beginPath(); g.moveTo(ox,oy);
+  for (let k=0;k<7;k++){   /* rayons de lumière */
+    const a = -.3 + k*.15 + hsh(k,1)*.05, wa = .03 + hsh(k,2)*.03, Ln = h*1.5;
+    g.fillStyle = 'rgba(255,250,200,' + (.09 + hsh(k,3)*.08).toFixed(3) + ')'; g.beginPath(); g.moveTo(ox,oy);
     g.lineTo(ox + Math.sin(a-wa)*Ln, oy + Math.cos(a-wa)*Ln); g.lineTo(ox + Math.sin(a+wa)*Ln, oy + Math.cos(a+wa)*Ln); g.closePath(); g.fill();
   }
   g.filter = 'blur(2px)';
-  for (let k=0;k<16;k++){   /* bokeh dans le feuillage du haut */
-    const x = hsh(k,4)*w, y = hsh(k,5)*h*.42, r = w*(.012 + hsh(k,6)*.025);
-    g.fillStyle = hsh(k,7) < .5 ? 'rgba(255,245,170,' + (.1 + hsh(k,8)*.14).toFixed(3) + ')' : 'rgba(120,230,220,' + (.08 + hsh(k,8)*.12).toFixed(3) + ')';
+  for (let k=0;k<26;k++){   /* bokeh */
+    const x = hsh(k,4)*w, y = hsh(k,5)*h*.55, r = w*(.012 + hsh(k,6)*.03);
+    g.fillStyle = hsh(k,7) < .5 ? 'rgba(255,245,170,' + (.16 + hsh(k,8)*.2).toFixed(3) + ')' : 'rgba(120,235,225,' + (.12 + hsh(k,8)*.18).toFixed(3) + ')';
     g.beginPath(); g.arc(x,y,r,0,6.283); g.fill();
   }
-  g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+  g.globalCompositeOperation = 'source-over';
+  const F = [[-.03,-.03,.45,h*.5,.5],[-.03,-.03,.95,h*.42,.4],[1.03,-.03,2.7,h*.5,-.5],[1.03,-.03,2.2,h*.42,-.4],[-.03,1.03,-.5,h*.4,-.4],[1.03,1.03,-2.6,h*.4,.4]];   /* feuillages dans les coins */
+  for (let k=0;k<F.length;k++){ const f = F[k];
+    g.filter = 'blur(' + (k<2 ? 3 : 1.5) + 'px)'; g.fillStyle = k%2 ? 'rgba(10,58,30,.92)' : 'rgba(5,38,20,.95)'; frond(g,f[0]*w,f[1]*h,f[2],f[3],f[4]); }
+  g.filter = 'none';
   const vg = g.createRadialGradient(w/2,h*.5,Math.min(w,h)*.3,w/2,h*.5,Math.hypot(w,h)*.62);   /* bords vert sombre */
   vg.addColorStop(0,'rgba(2,24,20,0)'); vg.addColorStop(1,'rgba(2,24,20,.6)'); g.fillStyle = vg; g.fillRect(0,0,w,h);
   return c;
