@@ -202,6 +202,12 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
     <div><h3><label for="pSide">📍 Position</label></h3><select id="pSide"><option value="gauche">À gauche</option><option value="centre">Au centre</option><option value="droite">À droite</option></select></div>
     <div><h3><label for="pShow">👉 Il montre</label></h3><select id="pShow"><option value="presente">Présente votre texte</option><option value="pointe">Pointe vers le texte</option><option value="image">Présente une image</option></select></div>
   </div>
+  <div class="two">
+    <div><h3><label for="pAnim">🎭 Animation</label></h3><select id="pAnim"><option value="normal">Naturelle</option><option value="respire">Respiration douce</option><option value="balance">Balancement</option><option value="saute">Petits sauts</option><option value="danse">Danse</option><option value="zoom">Zoom pulsé</option></select></div>
+    <div><h3><label for="pEnter">🚪 Entrée</label></h3><select id="pEnter"><option value="monte">Monte du bas</option><option value="zoom">Apparition en zoom</option><option value="glisse">Glisse du côté</option><option value="fondu">Fondu</option></select></div>
+  </div>
+  <h3><label for="pZoom">🔍 Zoom du présentateur <span id="pZv">100%</span></label></h3>
+  <input type="range" id="pZoom" min="0.6" max="1.5" step="0.05" style="width:100%;accent-color:var(--v2)">
   <h3><label for="pType">🖼 Mes personnages : cadrage</label></h3>
   <select id="pType"><option value="buste">Buste (tête et épaules)</option><option value="pied">En pied (corps entier)</option></select>
   <div class="hint" id="presInfo" aria-live="polite"></div>
@@ -279,7 +285,7 @@ const STYLES = {
   impact:{font:'Impact,"Arial Narrow",system-ui,sans-serif',it:'',w:900}
 };
 let cfg = {text:'Voulez-vous une robe ?\nAvez-vous besoin d\'un pantalon ?\nCherchez-vous de belles chaussures ?\nTout est disponible chez nous !',
-  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie',bgMove:'auto',bgFilter:'none',bgTr:'0.6',art:'none',photoOnly:false,frame:{key:'auto',mode:'auto',zoom:1,pos:15},presenter:0,pSide:'droite',pShow:'pointe',pType:'buste',cast:[]};
+  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie',bgMove:'auto',bgFilter:'none',bgTr:'0.6',art:'none',photoOnly:false,frame:{key:'auto',mode:'auto',zoom:1,pos:15},presenter:0,pSide:'droite',pShow:'pointe',pType:'buste',pAnim:'normal',pEnter:'monte',pZoom:'1',cast:[]};
 let phrases = [], photos = [], logo = null, music = null, musicName = '';
 let t = 0, playing = true, muted = false, exporting = false, video = null, last = performance.now();
 let ac = null, src = null;
@@ -347,12 +353,18 @@ function drawImagePresenter(g, p, o){
   const u = o.u, T = o.time, im = p.img, full = !p.cut && cfg.pType==='pied', cut = p.cut || (full ? .17 : .40);
   const h = (full ? 112 : 125)*u*(p.k||1), w = im.width*h/im.height, dir = o.mirror ? 1 : -1, pt = o.point || 0;
   const nod = o.talk ? (Math.sin(T*9) + Math.sin(T*5.3)*.6)*.5 : 0;
+  const A = o.anim || 'normal', sway = A==='balance' || A==='danse' ? Math.sin(T*2.2)*(A==='danse' ? 7 : 5)*u : 0,
+    bob = A==='saute' ? Math.abs(Math.sin(T*3.2))*7*u : A==='danse' ? Math.abs(Math.sin(T*4.4))*4*u : 0,
+    tilt = A==='danse' ? Math.sin(T*2.2)*.05 : A==='balance' ? Math.sin(T*2.2)*.03 : 0,
+    pulse = A==='zoom' ? 1 + Math.sin(T*1.6)*.06 : A==='respire' ? 1 + Math.sin(T*2)*.015 : 1;
   const head = headOf(p,cut), hh = head.height*h/im.height, neckY = -h + h*cut;
   g.save(); g.translate(o.x,o.y);
+  if (o.pop !== undefined && o.pop !== 1) g.scale(o.pop,o.pop);
+  if (o.alpha !== undefined) g.globalAlpha = o.alpha;
   const gl = g.createRadialGradient(0,-h*.6,0,0,-h*.6,h*.75); gl.addColorStop(0,'rgba(255,255,255,.22)'); gl.addColorStop(1,'rgba(255,255,255,0)');
   g.fillStyle = gl; g.fillRect(-h,-h*1.4,2*h,1.6*h);
-  g.rotate(Math.sin(T*.9)*.006 + pt*.035*dir);
-  g.translate(pt*3*u*dir, Math.sin(T*2.4)*.5*u - (o.hop||0)*u); g.scale(1, 1 + Math.sin(T*2.4)*.005);
+  g.rotate(Math.sin(T*.9)*.006 + pt*.035*dir + tilt);
+  g.translate(pt*3*u*dir + sway, Math.sin(T*2.4)*.5*u - (o.hop||0)*u - bob); g.scale(pulse, pulse*(1 + Math.sin(T*2.4)*.005));
   g.shadowColor = 'rgba(168,85,247,.55)'; g.shadowBlur = 26; g.shadowOffsetY = 0;
   const sy = im.height*cut;
   g.drawImage(im,0,sy,im.width,im.height-sy,-w/2,neckY,w,h-h*cut);
@@ -611,7 +623,7 @@ function draw(time){
   const sideOn = sd => cast.some(e => e.side === sd), hasC = sideOn('centre'), hasL = sideOn('gauche'), hasR = sideOn('droite');
   /* taille, position et largeur de chaque présentateur */
   const geom = ph0 => cast.map(e => {
-    const f = e.nl > 1 ? Math.max(.55, 1 - .22*(e.nl-1)) : 1, u = ph0*f/100;
+    const f = e.nl > 1 ? Math.max(.55, 1 - .22*(e.nl-1)) : 1, u = ph0*f/100*(+cfg.pZoom || 1);
     const hw = e.p.img ? e.p.img.width/e.p.img.height*(cfg.pType==='pied' && !e.p.cut ? 112 : 125)*u*(e.p.k||1)/2 : 0;
     let x = e.side==='centre' ? W/2 : wide ? (half ? W*.13 : (e.side==='droite' ? W*.845 : W*.155)) : (e.side==='droite' ? W*.77 : W*.23);
     if (e.nl > 1) x += (e.lane - (e.nl-1)/2) * hw * 1.5;
@@ -691,8 +703,9 @@ function draw(time){
     const shownImg = photos.length ? photos[Math.floor(time/bgSlot()) % photos.length] : null;
     const live = G.filter(g => time >= g.e.start && time < g.e.end);
     live.forEach(g => {
-      const e = g.e, lt = time - e.start, ph = g.u*100, go = e.end < Tt - .01 ? ease((e.end - time)/.4) : 1;   /* sortie vers le bas */
-      drawPresenter(ctx, e.p, {u:g.u, x:g.x, y:H + 2*g.u + (1-back(lt/.9))*ph*1.15 + (1-go)*ph*1.3, time, mirror:!(e.side==='droite' && !half),
+      const e = g.e, lt = time - e.start, ph = g.u*100, go = e.end < Tt - .01 ? ease((e.end - time)/.4) : 1, en = cfg.pEnter || 'monte';   /* sortie vers le bas */
+      drawPresenter(ctx, e.p, {u:g.u, x:g.x + (en==='glisse' ? (1-ease(lt/.8))*W*.5*(e.side==='gauche' ? -1 : 1) : 0), y:H + 2*g.u + (en==='monte' ? (1-back(lt/.9))*ph*1.15 : 0) + (1-go)*ph*1.3,
+        pop: en==='zoom' ? Math.max(0,back(lt/.8)) : 1, alpha: en==='fondu' ? ease(lt/.7) : 1, anim: cfg.pAnim, time, mirror:!(e.side==='droite' && !half),
         talk: e.text ? (lt > .35 && time < e.end - .1) : (local > .25 && local < step-.25), hop: local < .45 ? Math.sin(local/.45*Math.PI)*2.2 : 0,
         point: bOn ? 0 : ease((local-.1)/.5)*leave*(e.show==='presente' ? .6 : 1), board:bOn, img:shownImg, logo, brand:cfg.brand, font:s.font, c0:m.c[0], c1:m.c[1]});
     });
@@ -755,10 +768,10 @@ function update(){
   const T2 = total(), late = cfg.cast.filter(c => (+c.start || 0) >= T2).length;
   $('castInfo').textContent = !cfg.cast.length ? 'Aucun présentateur dans la scène : le présentateur choisi ci-dessus apparaît seul pendant toute la vidéo.'
     : `${cfg.cast.length} présentateur(s) dans la scène.` + (late ? ` ⚠ ${late} apparaît après la fin de la vidéo (${T2} s) : avancez son début ou ajoutez des phrases.` : '');
-  $('pSide').disabled = cfg.cast.length > 0;
+  $('pSide').disabled = cfg.cast.length > 0; $('pZv').textContent = Math.round((+cfg.pZoom || 1)*100) + '%';
 }
 function changed(){ update(); dirty(); try{ localStorage.setItem('vidpro', JSON.stringify(cfg)); }catch(e){} }
-const FIELDS = ['text','format','dur','style','quality','brand','cta','photoMode','bgDur','bgAnim','bgMove','bgFilter','art','bgTr','pSide','pShow','pType'];
+const FIELDS = ['text','format','dur','style','quality','brand','cta','photoMode','bgDur','bgAnim','bgMove','bgFilter','art','bgTr','pSide','pShow','pType','pAnim','pEnter','pZoom'];
 function fill(){
   FIELDS.forEach(f => $(f).value = cfg[f]); $('ctaAll').checked = cfg.ctaAll; $('photoOnly').checked = !!cfg.photoOnly;
   const fx = document.querySelector('[data-el=fx]'); fx.classList.toggle('on',cfg.fx); fx.setAttribute('aria-pressed',cfg.fx);
@@ -867,13 +880,25 @@ function cutout(c){
   const o = document.createElement('canvas'); o.width = x1-x0+1; o.height = y1-y0+1; o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
   return {canvas:o, bg, opaque};
 }
+function bbox(p){   /* zone réellement occupée par le personnage (sans le vide transparent) */
+  const im = p.img; if (p.bb && p.bbi === im) return p.bb;
+  const w = 80, h = Math.max(8, Math.round(80*im.height/im.width)), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(im,0,0,w,h); let x0 = w, x1 = 0, y0 = h, y1 = 0;
+  try{ const d = g.getImageData(0,0,w,h).data; for (let y=0;y<h;y++) for (let x=0;x<w;x++) if (d[(y*w+x)*4+3] > 40){ if (x<x0) x0 = x; if (x>x1) x1 = x; if (y<y0) y0 = y; if (y>y1) y1 = y; } }catch(e){ x0 = 0; x1 = w; y0 = 0; y1 = h; }
+  if (x1 <= x0 || y1 <= y0){ x0 = 0; x1 = w; y0 = 0; y1 = h; }
+  p.bbi = im; return p.bb = {x0:x0/w, x1:(x1+1)/w, y0:y0/h, y1:(y1+1)/h};
+}
 function drawPreview(sec){
-  const c = $('pv'), g = c.getContext('2d'), p = allP()[cfg.presenter], loc = sec % 4, u = 2.35;
+  const c = $('pv'), g = c.getContext('2d'), p = allP()[cfg.presenter], loc = sec % 4;
   g.setTransform(1,0,0,1,0,0); g.globalAlpha = 1;
   const gr = g.createRadialGradient(180,150,10,180,150,230); gr.addColorStop(0,'#44217c'); gr.addColorStop(1,'#11142b'); g.fillStyle = gr; g.fillRect(0,0,360,300);
   if (!p){ g.fillStyle = '#a5a2cc'; g.font = '15px sans-serif'; g.textAlign = 'center'; g.fillText('Aucun présentateur sélectionné',180,150); return; }
+  if (!p.img) return;
   const m = MODELS[cfg.model], board = cfg.pShow==='image';
-  drawPresenter(g, p, {u, x:180, y:300+2*u, time:sec, mirror:false, talk: loc>.25 && loc<3.75, hop: loc<.45 ? Math.sin(loc/.45*Math.PI)*2.2 : 0,
+  const bb = bbox(p), full = !p.cut && cfg.pType==='pied', base = (full ? 112 : 125)*(p.k || 1), bh = Math.max(.2, bb.y1 - bb.y0);
+  const u = 252*(+cfg.pZoom || 1)/bh/base, hh = base*u, ww = p.img.width*hh/p.img.height;
+  const px = 180 - ((bb.x0+bb.x1)/2 - .5)*ww, py = 150 + hh - (bb.y0+bb.y1)/2*hh;
+  drawPresenter(g, p, {u, x:px, y:py, anim:cfg.pAnim, time:sec, mirror:false, talk: loc>.25 && loc<3.75, hop: loc<.45 ? Math.sin(loc/.45*Math.PI)*2.2 : 0,
     point: board ? 0 : ease((loc-.1)/.5)*(cfg.pShow==='presente' ? .6 : 1), board, img:photos.length ? photos[Math.floor(sec/2) % photos.length] : null,
     logo, brand:cfg.brand, font:STYLES[cfg.style].font, c0:m.c[0], c1:m.c[1]});
 }
