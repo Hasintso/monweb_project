@@ -111,6 +111,8 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
 .crow .txt{grid-column:1/-1}
 .crow.miss{opacity:.6}
 .slide{border:1px solid var(--v);margin:0 0 14px;background:linear-gradient(160deg,#1b0f4a,#0f0e2c)}
+#gallery figure.sel{border-color:var(--v2);box-shadow:0 0 14px #a43cff}#gallery img{cursor:pointer}
+.slide input[type=range]{width:100%;accent-color:var(--v2);margin-top:6px}
 #addPhotos{border:2px dashed var(--v2);border-radius:14px;padding:22px 12px;text-align:center;cursor:pointer;background:#17103c;line-height:1.6;margin-top:6px;font-size:15px}
 #addPhotos:hover,#addPhotos.over{background:#2d1670;box-shadow:0 0 18px #a43cff88}
 #addPhotos span{display:block;color:var(--muted);font-size:12px}
@@ -153,6 +155,13 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
       <div><h3><label for="bgFilter">🌈 Filtre</label></h3><select id="bgFilter"><option value="none">Aucun</option><option value="chaud">Chaud</option><option value="froid">Froid</option><option value="vintage">Vintage</option><option value="nb">Noir &amp; blanc</option><option value="cine">Cinéma</option><option value="vif">Vif</option><option value="reve">Doux</option></select></div>
       <div><h3><label for="bgTr">⚡ Vitesse transition</label></h3><select id="bgTr"><option value="0.3">Rapide</option><option value="0.6">Normale</option><option value="1">Lente</option></select></div>
       <div><h3><label for="photoMode">▣ Affichage</label></h3><select id="photoMode"><option value="plein">Plein écran</option><option value="moitie">Moitié (paysage)</option></select></div>
+    </div>
+    <h3 id="frLabel">🧍 Cadrage : toutes les photos</h3>
+    <div class="hint">Cliquez sur une miniature pour cadrer une seule photo (re-cliquez pour revenir à toutes).</div>
+    <div class="three">
+      <div><h3><label for="frMode">Partie affichée</label></h3><select id="frMode"></select></div>
+      <div><h3><label for="frZoom">🔍 Zoom</label></h3><input type="range" id="frZoom" min="1" max="3" step="0.05"></div>
+      <div><h3><label for="frPos">↕ Tête ↔ pieds</label></h3><input type="range" id="frPos" min="0" max="100" step="1"></div>
     </div>
     <label class="check" style="margin-top:10px"><input type="checkbox" id="photoOnly"> Photos seules, sans texte (durée de la vidéo = photos × durée)</label>
     <div class="hint" id="bgInfo" aria-live="polite"></div>
@@ -269,7 +278,7 @@ const STYLES = {
   impact:{font:'Impact,"Arial Narrow",system-ui,sans-serif',it:'',w:900}
 };
 let cfg = {text:'Voulez-vous une robe ?\nAvez-vous besoin d\'un pantalon ?\nCherchez-vous de belles chaussures ?\nTout est disponible chez nous !',
-  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie',bgMove:'auto',bgFilter:'none',bgTr:'0.6',photoOnly:false,presenter:0,pSide:'droite',pShow:'pointe',pType:'buste',cast:[]};
+  format:'1920x1080',dur:'5',style:'moderne',quality:'1',brand:'MA BOUTIQUE',cta:'Commandez maintenant !',ctaAll:false,model:0,type:0,fx:true,photoMode:'plein',bgDur:'texte',bgAnim:'varie',bgMove:'auto',bgFilter:'none',bgTr:'0.6',photoOnly:false,frame:{key:'plein',mode:'cover',zoom:1,pos:30},presenter:0,pSide:'droite',pShow:'pointe',pType:'buste',cast:[]};
 let phrases = [], photos = [], logo = null, music = null, musicName = '';
 let t = 0, playing = true, muted = false, exporting = false, video = null, last = performance.now();
 let ac = null, src = null;
@@ -410,23 +419,47 @@ function layout(text, size, maxW, maxLines){
   }
   return {lines, size, widths:lines.map(l => ctx.measureText(l).width), font:ctx.font};
 }
-function cover(img, x, y, w, h, zoom, dx=0, dy=0){
-  const k = Math.max(w/img.width, h/img.height)*zoom, sw = w/k, sh = h/k;
-  ctx.drawImage(img, (img.width-sw)*(.5+dx*.5), (img.height-sh)*(.3+dy*.3), sw, sh, x, y, w, h);
+const FRAMES = {plein:["Remplir l'écran",{mode:'cover',zoom:1,pos:30}],entier:['Tête aux pieds (photo entière)',{mode:'fit',zoom:1,pos:50}],
+  tete:['Visage (zoom sur la tête)',{mode:'cover',zoom:1.6,pos:0}],haut:['Haut du corps',{mode:'cover',zoom:1.1,pos:8}],
+  sanstete:['Sans la tête',{mode:'cover',zoom:1.15,pos:50}],vetement:['Zoom sur le vêtement',{mode:'cover',zoom:1.9,pos:45}],pieds:['Bas du corps / chaussures',{mode:'cover',zoom:1.2,pos:100}]};
+const c01 = v => Math.max(0, Math.min(1, v));
+function drawFramed(g, img, x, y, w, h, zoom, dx, dy){
+  const fr = img.fr || cfg.frame, z = (fr.zoom || 1)*zoom, pos = (fr.pos ?? 30)/100;
+  if (fr.mode==='fit'){
+    const key = w + 'x' + h;
+    if (img.bgk !== key){
+      const c = img.bgc || (img.bgc = document.createElement('canvas')); c.width = Math.max(8,Math.round(w/40)); c.height = Math.max(8,Math.round(h/40));
+      const k0 = Math.max(c.width/img.width, c.height/img.height);
+      c.getContext('2d').drawImage(img,(c.width-img.width*k0)/2,(c.height-img.height*k0)/2,img.width*k0,img.height*k0); img.bgk = key;
+    }
+    g.drawImage(img.bgc,x,y,w,h); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x,y,w,h);
+    const k = Math.min(w/img.width, h/img.height)*z, dw = img.width*k, dh = img.height*k;
+    g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip();
+    g.drawImage(img, x + (dw > w ? (w-dw)*(.5+dx*.5) : (w-dw)/2), y + (dh > h ? (h-dh)*c01(pos+dy*.3) : (h-dh)/2), dw, dh);
+    g.restore(); return;
+  }
+  const k = Math.max(w/img.width, h/img.height)*z, sw = w/k, sh = h/k;
+  g.drawImage(img,(img.width-sw)*(.5+dx*.5),(img.height-sh)*c01(pos+dy*.3),sw,sh,x,y,w,h);
 }
 const scratch = document.createElement('canvas'), sx = scratch.getContext('2d');
 function paintPhoto(img, W, H, half, zoom, dx=0, dy=0){
-  if (!half){ cover(img,0,0,W,H,zoom,dx,dy); return; }
+  if (!half){ drawFramed(ctx,img,0,0,W,H,zoom,dx,dy); return; }
   const w = Math.round(W*.52);
   if (scratch.width !== w || scratch.height !== H){ scratch.width = w; scratch.height = H; }
   sx.globalCompositeOperation = 'source-over'; sx.clearRect(0,0,w,H);
-  const k = Math.max(w/img.width, H/img.height)*zoom, cw = w/k, ch = H/k;
-  sx.drawImage(img,(img.width-cw)*(.5+dx*.5),(img.height-ch)*(.3+dy*.3),cw,ch,0,0,w,H);
+  drawFramed(sx,img,0,0,w,H,zoom,dx,dy);
   sx.globalCompositeOperation = 'destination-out';
   const g = sx.createLinearGradient(w*.68,0,w,0); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'#000');
   sx.fillStyle = g; sx.fillRect(0,0,w,H);
   ctx.drawImage(scratch,0,0);
 }
+let sel = -1;
+const curFr = () => (sel >= 0 && photos[sel] && photos[sel].fr) || cfg.frame;
+function frameUI(){
+  const f = curFr(); $('frMode').value = f.key || 'manuel'; $('frZoom').value = f.zoom; $('frPos').value = f.pos;
+  $('frLabel').textContent = '🧍 Cadrage : ' + (sel >= 0 && photos[sel] ? 'photo ' + (sel+1) : 'toutes les photos');
+}
+function setFrame(f){ if (sel >= 0 && photos[sel]) photos[sel].fr = f; else { cfg.frame = f; photos.forEach(p => delete p.fr); } frameUI(); changed(); }
 const bgSlot = () => cfg.bgDur==='texte' ? dur() : +cfg.bgDur;
 const FILTERS = {none:'none',chaud:'sepia(.35) saturate(1.3) hue-rotate(-12deg) contrast(1.05)',froid:'saturate(1.1) hue-rotate(18deg) brightness(1.03) contrast(1.05)',
   vintage:'sepia(.6) contrast(.92) brightness(1.05) saturate(.85)',nb:'grayscale(1) contrast(1.15)',cine:'contrast(1.25) saturate(.85) brightness(.92)',
@@ -778,7 +811,7 @@ FIELDS.forEach(f => $(f).addEventListener('input', e => {
 }));
 $('ctaAll').onchange = e => { cfg.ctaAll = e.target.checked; changed(); };
 $('photoOnly').onchange = e => { cfg.photoOnly = e.target.checked; t = 0; changed(); syncMusic(); };
-$('shuf').onclick = () => { for (let n = photos.length-1; n > 0; n--){ const r = Math.floor(Math.random()*(n+1)); [photos[n],photos[r]] = [photos[r],photos[n]]; } refreshPhotos(); };
+$('shuf').onclick = () => { for (let n = photos.length-1; n > 0; n--){ const r = Math.floor(Math.random()*(n+1)); [photos[n],photos[r]] = [photos[r],photos[n]]; } sel = -1; refreshPhotos(); };
 
 const loadImg = file => new Promise((ok,ko) => {
   const url = URL.createObjectURL(file), im = new Image();
@@ -794,18 +827,19 @@ function shrink(im){
   c.thumb = t.toDataURL(); return c;
 }
 function gallery(){
-  const move = (a,b) => { [photos[a],photos[b]] = [photos[b],photos[a]]; refreshPhotos(); };
+  if (sel >= photos.length) sel = -1;
+  const move = (a,b) => { [photos[a],photos[b]] = [photos[b],photos[a]]; sel = -1; refreshPhotos(); };
   $('gallery').replaceChildren(...photos.map((ph,n) => {
     const f = document.createElement('figure'), im = new Image(), num = document.createElement('b'), bar = document.createElement('figcaption');
-    im.src = ph.thumb; im.alt = 'Image ' + (n+1); num.textContent = n+1;
+    im.src = ph.thumb; im.alt = 'Image ' + (n+1); num.textContent = n+1; f.classList.toggle('sel', n===sel); im.onclick = () => { sel = sel===n ? -1 : n; gallery(); frameUI(); };
     const act = (text,label,fn,off) => { const b = button('',text,fn); b.setAttribute('aria-label',label); b.disabled = off; bar.append(b); };
     act('◀','Avancer',() => move(n,n-1), n===0);
-    act('✕','Supprimer',() => { photos.splice(n,1); refreshPhotos(); }, false);
+    act('✕','Supprimer',() => { photos.splice(n,1); sel = -1; refreshPhotos(); }, false);
     act('▶','Reculer',() => move(n,n+1), n===photos.length-1);
     f.append(im,num,bar); return f;
   }));
 }
-function refreshPhotos(){ gallery(); changed(); }
+function refreshPhotos(){ gallery(); frameUI(); changed(); }
 $('addPhotos').onclick = () => $('fImage').click();
 $('addPhotos').onkeydown = e => { if (e.key==='Enter' || e.key===' '){ e.preventDefault(); $('fImage').click(); } };
 ['dragenter','dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('addPhotos').classList.add('over'); }));
@@ -1020,6 +1054,10 @@ const PRESETS = [['🎬 Cinéma',{bgMove:'zoomin',bgAnim:'fondu',bgFilter:'cine'
   ['✨ Rêve',{bgMove:'pulse',bgAnim:'flou',bgFilter:'none',bgDur:'3',bgTr:'1'}],
   ['🎉 Pop',{bgMove:'zoomout',bgAnim:'rotation',bgFilter:'vif',bgDur:'1',bgTr:'0.3'}],
   ['🚶 Balade',{bgMove:'gauche',bgAnim:'pousse',bgFilter:'chaud',bgDur:'3',bgTr:'0.6'}]];
+Object.entries(FRAMES).forEach(([k,v]) => $('frMode').add(new Option(v[0],k))); $('frMode').add(new Option('Personnalisé','manuel'));
+$('frMode').onchange = e => { const v = FRAMES[e.target.value]; if (v) setFrame({key:e.target.value, ...v[1]}); };
+['frZoom','frPos'].forEach(id => $(id).oninput = () => setFrame({...curFr(), key:'manuel', zoom:+$('frZoom').value, pos:+$('frPos').value}));
+frameUI();
 PRESETS.forEach(([name,v]) => $('presets').append(button('', name, () => { Object.assign(cfg, v); t = 0; fill(); changed(); })));
 fill(); update(); dirty(); requestAnimationFrame(loop);
 </script>
