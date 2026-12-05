@@ -156,7 +156,7 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
       <div><h3><label for="bgTr">⚡ Vitesse transition</label></h3><select id="bgTr"><option value="0.3">Rapide</option><option value="0.6">Normale</option><option value="1">Lente</option></select></div>
       <div><h3><label for="photoMode">▣ Affichage</label></h3><select id="photoMode"><option value="plein">Plein écran</option><option value="moitie">Moitié (paysage)</option></select></div>
     </div>
-    <div class="three"><div><h3><label for="art">🖌 Style dessin</label></h3><select id="art"><option value="none">Photo normale</option><option value="crayon">✏️ Dessin crayon</option><option value="encre">🖋 Dessin HD (encre)</option><option value="bd">🎨 Dessin animé (gros traits noirs)</option><option value="bdcouleur">🖍 Dessin animé (couleur)</option><option value="mangacolor">🖋 Manga couleur (encre + hachures)</option><option value="manga">📖 Manga (noir et blanc tramé)</option><option value="mangaaction">💥 Manga action (lignes de vitesse)</option><option value="anime">🌟 Anime (couleur)</option><option value="aquarelle">🌸 Aquarelle</option><option value="relief">🧊 Relief 3D (effet)</option></select></div></div>
+    <div class="three"><div><h3><label for="art">🖌 Style dessin</label></h3><select id="art"><option value="none">Photo normale</option><option value="crayon">✏️ Dessin crayon</option><option value="encre">🖋 Dessin HD (encre)</option><option value="bd">🎨 Dessin animé (gros traits noirs)</option><option value="bdcouleur">🖍 Dessin animé (couleur)</option><option value="mangacolor">🖋 Manga couleur (encre + hachures)</option><option value="vitrail">⛪ Vitrail (verre et plomb)</option><option value="neon">💜 Néon (lumière dans la nuit)</option><option value="manga">📖 Manga (noir et blanc tramé)</option><option value="mangaaction">💥 Manga action (lignes de vitesse)</option><option value="anime">🌟 Anime (couleur)</option><option value="aquarelle">🌸 Aquarelle</option><option value="relief">🧊 Relief 3D (effet)</option></select></div></div>
     <h3 id="frLabel">🧍 Cadrage : toutes les photos</h3>
     <div class="hint">Cliquez sur une photo pour l'agrandir. Cliquez sur 🎯 sous une miniature pour ne cadrer que celle-ci (re-cliquez pour revenir à toutes).</div>
     <div class="three">
@@ -576,6 +576,58 @@ function mangacolor(s,w,h){   /* manga couleur : aplats ombrés, hachures dans l
   const L1 = lines(s,w,h,2.8); g.globalCompositeOperation = 'multiply'; g.drawImage(L1,0,0); g.globalAlpha = .5; g.drawImage(L1,0,0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   return c;
 }
+function vitrail(s,w,h){   /* vitrail : cellules de verre colorées séparées par du plomb noir */
+  const S = Math.max(10,Math.round(w/70)), gx = Math.ceil(w/S)+2, gy = Math.ceil(h/S)+2;
+  const [b,bg] = mk(w,h); bg.filter = 'blur(' + Math.max(2,S/2).toFixed(1) + 'px) saturate(1.8) contrast(1.15)'; bg.drawImage(s,0,0); bg.filter = 'none';
+  const src = bg.getImageData(0,0,w,h).data, rnd = (i,j,k) => { const t = Math.sin(i*127.1 + j*311.7 + k*74.7)*43758.5453; return t - Math.floor(t); };
+  const SX = new Float32Array(gx*gy), SY = new Float32Array(gx*gy), SC = new Uint8Array(gx*gy*3);
+  for (let j=0;j<gy;j++) for (let i=0;i<gx;i++){
+    const k = j*gx+i, x = (i-1+.1+.8*rnd(i,j,1))*S, y = (j-1+.1+.8*rnd(i,j,2))*S;
+    SX[k] = x; SY[k] = y;
+    const o = (Math.max(0,Math.min(h-1,Math.round(y)))*w + Math.max(0,Math.min(w-1,Math.round(x))))*4;
+    SC[k*3] = src[o]; SC[k*3+1] = src[o+1]; SC[k*3+2] = src[o+2];
+  }
+  const [c,g] = mk(w,h), out = g.createImageData(w,h), p = out.data, lw = Math.max(1.8,S*.1);
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++){
+    const ci = Math.floor(x/S)+1, cj = Math.floor(y/S)+1; let d1 = 1e9, d2 = 1e9, bk = 0;
+    for (let dj=-1;dj<=1;dj++){ const jj = cj+dj; if (jj<0 || jj>=gy) continue;
+      for (let di=-1;di<=1;di++){ const ii = ci+di; if (ii<0 || ii>=gx) continue;
+        const k = jj*gx+ii, dx = x-SX[k], dy = y-SY[k], d = Math.sqrt(dx*dx+dy*dy);
+        if (d < d1){ d2 = d1; d1 = d; bk = k; } else if (d < d2) d2 = d;
+      } }
+    const o = (y*w+x)*4, t = Math.min(1,(d2-d1)/lw), glow = 1.12 - .35*Math.min(1,d1/S), lead = t*t;
+    for (let ch=0;ch<3;ch++){ const v = (SC[bk*3+ch]*.7 + src[o+ch]*.3)*glow*lead + 14*(1-lead); p[o+ch] = v > 255 ? 255 : v; }
+    p[o+3] = 255;
+  }
+  g.putImageData(out,0,0); return c;
+}
+function neon(s,w,h){   /* néon : contours lumineux colorés sur nuit profonde */
+  const [b,bg] = mk(w,h); bg.filter = 'grayscale(1) blur(' + Math.max(2,Math.round(w/300)) + 'px)'; bg.drawImage(s,0,0); bg.filter = 'none';
+  const gd = bg.getImageData(0,0,w,h).data, gr = new Float32Array(w*h), mag = new Uint8Array(w*h), hist = new Uint32Array(256);
+  for (let i=0;i<w*h;i++) gr[i] = gd[i*4];
+  for (let y=1;y<h-1;y++) for (let x=1;x<w-1;x++){
+    const i = y*w+x, a = gr[i-w-1], bb = gr[i-w], cc = gr[i-w+1], dd = gr[i-1], ee = gr[i+1], ff = gr[i+w-1], gg = gr[i+w], hh = gr[i+w+1];
+    const m = Math.min(255, Math.hypot((cc+2*ee+hh)-(a+2*dd+ff), (ff+2*gg+hh)-(a+2*bb+cc))/4); mag[i] = m; hist[m|0]++;
+  }
+  let acc = 0, th = 255; const goal = w*h*.88;
+  for (let v=0; v<256; v++){ acc += hist[v]; if (acc >= goal){ th = v; break; } }
+  th = Math.max(th,12);
+  const [cl,cg] = mk(w,h); cg.filter = 'blur(2px) saturate(3) contrast(1.2)'; cg.drawImage(s,0,0); cg.filter = 'none';
+  const cd = cg.getImageData(0,0,w,h).data, [e,eg] = mk(w,h), eo = eg.createImageData(w,h), ep = eo.data;
+  for (let i=0;i<w*h;i++){
+    const o = i*4, m = mag[i]; if (m < th){ ep[o+3] = 255; continue; }
+    const k = Math.min(1,(m-th)/40+.55), mx = Math.max(cd[o],cd[o+1],cd[o+2],1), n = 255/mx;
+    ep[o] = Math.min(255,cd[o]*n*k); ep[o+1] = Math.min(255,cd[o+1]*n*k); ep[o+2] = Math.min(255,cd[o+2]*n*k); ep[o+3] = 255;
+  }
+  eg.putImageData(eo,0,0);
+  const [c,g] = mk(w,h); g.fillStyle = '#07060f'; g.fillRect(0,0,w,h);
+  g.globalAlpha = .14; g.filter = 'brightness(.8) saturate(1.6)'; g.drawImage(s,0,0); g.filter = 'none'; g.globalAlpha = 1;
+  g.globalCompositeOperation = 'lighter';
+  g.filter = 'blur(' + Math.max(4,Math.round(w/90)) + 'px)'; g.drawImage(e,0,0); g.drawImage(e,0,0);
+  g.filter = 'blur(' + Math.max(1,Math.round(w/400)) + 'px)'; g.drawImage(e,0,0);
+  g.filter = 'none'; g.drawImage(e,0,0); g.globalCompositeOperation = 'source-over';
+  return c;
+}
 function makeArt(ph, st){
   const k = Math.min(1, (ph.vid ? 640 : 1280)/Math.max(ph.width,ph.height)), w = Math.round(ph.width*k), h = Math.round(ph.height*k), s = flat(ph,w,h), [c,g] = mk(w,h);
   if (st==='manga' || st==='mangaaction'){
@@ -583,6 +635,7 @@ function makeArt(ph, st){
     if (st==='mangaaction') speed(g,w,h);
     Object.defineProperty(c,'fr',{get:() => ph.fr}); return c;
   }
+  if (st==='vitrail' || st==='neon'){ const t = st==='vitrail' ? vitrail(s,w,h) : neon(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
   if (st==='mangacolor'){ const t = mangacolor(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
   if (st==='bd'){ const t = toon(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
   if (st==='crayon' || st==='encre'){ g.fillStyle = st==='crayon' ? '#f3eee2' : '#fff'; g.fillRect(0,0,w,h); g.globalCompositeOperation = 'multiply'; g.drawImage(lines(s,w,h,st==='encre' ? 2.6 : 0),0,0); }
