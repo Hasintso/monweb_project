@@ -140,8 +140,8 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
 <main>
 <h1>🚀 Créateur de Vidéos Publicitaires <span class="pro">PRO</span></h1>
 <section class="card slide">
-    <h3>📸 Diaporama photos <small>(plusieurs photos animées, jusqu'à 20)</small></h3>
-    <div id="addPhotos" tabindex="0" role="button">📥 <b>Glissez vos photos ici</b> (par exemple 4 d'un coup)<span>ou cliquez pour les choisir · elles défilent une par une</span></div>
+    <h3>📸 Diaporama photos <small>(photos et vidéos, jusqu'à 20)</small></h3>
+    <div id="addPhotos" tabindex="0" role="button">📥 <b>Glissez vos photos ou vidéos ici</b> (par exemple 4 d'un coup)<span>ou cliquez pour les choisir · elles défilent une par une (vidéos sans le son)</span></div>
     <div id="gallery"></div>
     <button id="shuf" style="padding:6px 10px;margin-top:8px;font-size:12px">🔀 Mélanger l'ordre</button>
     <h3>🎨 Modèles prêts à l'emploi <small>(un clic = mouvement + transition + filtre + durée)</small></h3>
@@ -156,7 +156,7 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
       <div><h3><label for="bgTr">⚡ Vitesse transition</label></h3><select id="bgTr"><option value="0.3">Rapide</option><option value="0.6">Normale</option><option value="1">Lente</option></select></div>
       <div><h3><label for="photoMode">▣ Affichage</label></h3><select id="photoMode"><option value="plein">Plein écran</option><option value="moitie">Moitié (paysage)</option></select></div>
     </div>
-    <div class="three"><div><h3><label for="art">🖌 Style dessin</label></h3><select id="art"><option value="none">Photo normale</option><option value="crayon">✏️ Dessin crayon</option><option value="encre">🖋 Dessin HD (encre)</option><option value="bd">🎨 Dessin animé (BD)</option><option value="aquarelle">🌸 Aquarelle</option><option value="relief">🧊 Relief 3D (effet)</option></select></div></div>
+    <div class="three"><div><h3><label for="art">🖌 Style dessin</label></h3><select id="art"><option value="none">Photo normale</option><option value="crayon">✏️ Dessin crayon</option><option value="encre">🖋 Dessin HD (encre)</option><option value="bd">🎨 Dessin animé (BD)</option><option value="manga">📖 Manga (noir et blanc tramé)</option><option value="mangaaction">💥 Manga action (lignes de vitesse)</option><option value="anime">🌟 Anime (couleur)</option><option value="aquarelle">🌸 Aquarelle</option><option value="relief">🧊 Relief 3D (effet)</option></select></div></div>
     <h3 id="frLabel">🧍 Cadrage : toutes les photos</h3>
     <div class="hint">Cliquez sur une photo pour l'agrandir. Cliquez sur 🎯 sous une miniature pour ne cadrer que celle-ci (re-cliquez pour revenir à toutes).</div>
     <div class="three">
@@ -229,7 +229,7 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
     <label for="cta">Texte du bouton (vide = aucun)</label><input type="text" id="cta" maxlength="30">
     <label class="check"><input type="checkbox" id="ctaAll"> Afficher le bouton sur toutes les phrases</label>
   </div>
-  <input type="file" id="fImage" accept="image/*,.heic,.heif,.avif,.webp,.jfif,.tif,.tiff,.bmp,.gif,.svg" multiple hidden>
+  <input type="file" id="fImage" accept="image/*,.heic,.heif,.avif,.webp,.jfif,.tif,.tiff,.bmp,.gif,.svg,video/*,.mp4,.webm,.mov" multiple hidden>
   <input type="file" id="fLogo" accept="image/*" hidden>
   <input type="file" id="fMusic" accept="audio/*" hidden>
   <div class="hint" id="media">Aucune photo, aucun logo, aucune musique.</div>
@@ -507,13 +507,35 @@ function emboss(c,w,h){
   }
   g.putImageData(d,0,0);
 }
+function tone(c,w,h){   /* trame manga : points noirs selon l'ombre */
+  const g = c.getContext('2d'), d = g.getImageData(0,0,w,h), p = d.data, s = 2*Math.PI/Math.max(4,w/230);
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++){
+    const o = (y*w+x)*4, v = Math.max(0,Math.min(1,((p[o]*.3 + p[o+1]*.59 + p[o+2]*.11)/255 - .12)/.76));
+    const pat = (Math.cos((x+y)*.7071*s)*Math.cos((x-y)*.7071*s) + 1)/2, out = v > pat*.97 ? 255 : 0;
+    p[o] = p[o+1] = p[o+2] = out;
+  }
+  g.putImageData(d,0,0);
+}
+function speed(g,w,h){   /* lignes de vitesse */
+  const cx = w/2, cy = h/2, R0 = Math.hypot(w,h)*.3, R1 = Math.hypot(w,h); g.fillStyle = '#000';
+  for (let i=0;i<110;i++){
+    const a = i*2.39996, dw = .008 + ((i*7)%5)*.004;
+    g.beginPath(); g.moveTo(cx+Math.cos(a)*R0, cy+Math.sin(a)*R0); g.lineTo(cx+Math.cos(a-dw)*R1, cy+Math.sin(a-dw)*R1); g.lineTo(cx+Math.cos(a+dw)*R1, cy+Math.sin(a+dw)*R1); g.fill();
+  }
+}
 function makeArt(ph, st){
-  const k = Math.min(1, 1280/Math.max(ph.width,ph.height)), w = Math.round(ph.width*k), h = Math.round(ph.height*k), s = flat(ph,w,h), [c,g] = mk(w,h);
+  const k = Math.min(1, (ph.vid ? 640 : 1280)/Math.max(ph.width,ph.height)), w = Math.round(ph.width*k), h = Math.round(ph.height*k), s = flat(ph,w,h), [c,g] = mk(w,h);
+  if (st==='manga' || st==='mangaaction'){
+    g.drawImage(s,0,0); tone(c,w,h); g.globalCompositeOperation = 'multiply'; g.drawImage(lines(s,w,h,3),0,0); g.globalCompositeOperation = 'source-over';
+    if (st==='mangaaction') speed(g,w,h);
+    Object.defineProperty(c,'fr',{get:() => ph.fr}); return c;
+  }
   if (st==='crayon' || st==='encre'){ g.fillStyle = st==='crayon' ? '#f3eee2' : '#fff'; g.fillRect(0,0,w,h); g.globalCompositeOperation = 'multiply'; g.drawImage(lines(s,w,h,st==='encre' ? 2.6 : 0),0,0); }
   else {
-    g.filter = st==='aquarelle' ? 'blur(2px) saturate(1.3) brightness(1.08)' : 'blur(1.5px) saturate(1.6) contrast(1.1)'; g.drawImage(s,0,0); g.filter = 'none';
+    g.filter = st==='aquarelle' ? 'blur(2px) saturate(1.3) brightness(1.08)' : st==='anime' ? 'blur(2px) saturate(1.9) contrast(1.1) brightness(1.05)' : 'blur(1.5px) saturate(1.6) contrast(1.1)'; g.drawImage(s,0,0); g.filter = 'none';
     if (st==='bd'){ poster(c,6); g.globalCompositeOperation = 'multiply'; g.drawImage(lines(s,w,h,2.2),0,0); }
     if (st==='aquarelle'){ poster(c,12); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .35; g.drawImage(lines(s,w,h,0),0,0); g.globalAlpha = 1; }
+    if (st==='anime'){ poster(c,5); g.globalCompositeOperation = 'multiply'; g.drawImage(lines(s,w,h,3.2),0,0); }
     if (st==='relief') emboss(c,w,h);
   }
   g.globalCompositeOperation = 'source-over';
@@ -521,6 +543,7 @@ function makeArt(ph, st){
 }
 function styled(ph){
   const st = cfg.art; if (!st || st==='none' || !FILTER_OK || !ph.width) return ph;
+  if (ph.vid) return makeArt(ph, st);
   let m = artCache.get(ph); if (!m) artCache.set(ph, m = {});
   return m[st] || (m[st] = makeArt(ph,st));
 }
@@ -531,7 +554,7 @@ function drawBackground(time, W, H, half){
   const tr = Math.min(+cfg.bgTr || .6, slot*.5), q = n > 1 && k && kind!=='aucune' ? ease(local/tr) : 1;
   const hf = half ? .52 : 1, base = FILTERS[cfg.bgFilter] || 'none';
   const setF = x => ctx.filter = x ? (base==='none' ? x : base + ' ' + x) : base;
-  const shot = (j,p) => { const m = motion(cfg.bgMove==='auto' ? AUTO[j%AUTO.length] : cfg.bgMove, p); paintPhoto(styled(photos[j%n]), W, H, half, m.z, m.dx, m.dy); };
+  const shot = (j,p) => { const m = motion(cfg.bgMove==='auto' ? AUTO[j%AUTO.length] : cfg.bgMove, p); const ph = photos[j%n]; tickMedia(ph, p*slot); paintPhoto(styled(ph), W, H, half, m.z, m.dx, m.dy); };
   if (q < 1){
     ctx.save(); setF(kind==='flou' ? `blur(${q*16}px)` : '');
     if (kind==='pousse') ctx.translate(-q*W*hf, 0);
@@ -697,6 +720,8 @@ function loop(now){
   drawPreview(now/1000);
   if (playing){ t += dt; if (t >= total()){ t = 0; syncMusic(); } }
   draw(Math.min(t,total()-.001));
+  if (!exporting) photos.forEach(p => { if (p.vid && !usedV.has(p.vid) && !p.vid.paused) p.vid.pause(); });
+  usedV.clear();
   $('seek').value = t/total()*1000; $('time').textContent = `${clock(t)} / ${clock(total())}`;
 }
 
@@ -879,7 +904,7 @@ function gallery(){
   const move = (a,b) => { [photos[a],photos[b]] = [photos[b],photos[a]]; sel = -1; refreshPhotos(); };
   $('gallery').replaceChildren(...photos.map((ph,n) => {
     const f = document.createElement('figure'), im = new Image(), num = document.createElement('b'), bar = document.createElement('figcaption');
-    im.src = ph.thumb; im.alt = 'Image ' + (n+1); num.textContent = n+1; f.classList.toggle('sel', n===sel); im.title = 'Cliquer pour agrandir'; im.onclick = () => openPhoto(n);
+    im.src = ph.thumb; im.alt = 'Image ' + (n+1); num.textContent = (ph.vid ? '🎬 ' : '') + (n+1); f.classList.toggle('sel', n===sel); im.title = 'Cliquer pour agrandir'; im.onclick = () => openPhoto(n);
     const act = (text,label,fn,off) => { const b = button('',text,fn); b.setAttribute('aria-label',label); b.disabled = off; bar.append(b); };
     act('◀','Avancer',() => move(n,n-1), n===0);
     act('🎯','Cadrer cette photo',() => { sel = sel===n ? -1 : n; gallery(); frameUI(); }, false);
@@ -895,6 +920,42 @@ $('addPhotos').onkeydown = e => { if (e.key==='Enter' || e.key===' '){ e.prevent
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('addPhotos').classList.remove('over'); });
 document.addEventListener('drop', e => { e.preventDefault(); $('addPhotos').classList.remove('over'); addFiles([...e.dataTransfer.files]); });
 $('fImage').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addFiles(f); };
+const isVid = f => f.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv|mkv)$/i.test(f.name);
+function loadVideoItem(file){
+  return new Promise((ok,ko) => {
+    const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+    const bye = setTimeout(() => ko(new Error('délai dépassé')), 20000);
+    v.onerror = () => { clearTimeout(bye); ko(new Error('vidéo illisible')); };
+    v.onloadeddata = () => {
+      clearTimeout(bye); if (!v.videoWidth) return ko(new Error('vide'));
+      const k = Math.min(1, 1280/Math.max(v.videoWidth,v.videoHeight)), c = document.createElement('canvas');
+      c.width = Math.max(1,Math.round(v.videoWidth*k)); c.height = Math.max(1,Math.round(v.videoHeight*k));
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height); c.vid = v; c.thumb = shrink(c).thumb; ok(c);
+    };
+    v.src = URL.createObjectURL(file);
+  });
+}
+const usedV = new Set();
+const vWant = (v,tt) => { const d = v.duration || 1; return Math.min(Math.max(0, tt < d ? tt : tt % d), Math.max(0,d-.05)); };
+function tickMedia(ph, tt){   /* copie l'image courante de la vidéo dans son tampon */
+  const v = ph.vid; if (!v) return; usedV.add(v);
+  if (!exporting){
+    if (Math.abs(v.currentTime - vWant(v,tt)) > .35) v.currentTime = vWant(v,tt);
+    if (playing && v.paused) v.play().catch(() => {});
+    if (!playing && !v.paused) v.pause();
+  }
+  ph.getContext('2d').drawImage(v,0,0,ph.width,ph.height); ph.bgk = null;
+}
+function seekTo(v, tt){
+  const want = vWant(v,tt); if (Math.abs(v.currentTime - want) < .02) return Promise.resolve();
+  return new Promise(r => { const h = () => { v.removeEventListener('seeked',h); r(); }; v.addEventListener('seeked',h); v.currentTime = want; setTimeout(r,1500); });
+}
+async function seekAll(time){   /* export : place chaque vidéo sur l'image exacte */
+  if (!photos.some(p => p.vid)) return;
+  const slot = bgSlot(), n = photos.length, k = Math.floor(time/slot + 1e-6), local = Math.max(0, time - k*slot);
+  const jobs = [[k,local]]; if (k > 0 && n > 1) jobs.push([k-1,slot]);
+  for (const [j,tt] of jobs){ const p = photos[j%n]; if (p && p.vid) await seekTo(p.vid,tt); }
+}
 async function loadPhoto(file){
   try{ if (window.createImageBitmap){ const b = await createImageBitmap(file); if (b.width && b.height) return b; } }catch(e){}
   const im = await loadImg(file); if (!im.width || !im.height) throw new Error('vide'); return im;
@@ -906,15 +967,15 @@ function openPhoto(n){
   modal('Photo ' + (n+1) + ' (' + ph.width + '×' + ph.height + ')', c); $('dlg').style.width = 'min(820px,94vw)';
 }
 async function addFiles(files){
-  files = files.filter(f => f.type.startsWith('image/') || /\.(jpe?g|jfif|png|gif|webp|avif|bmp|svg|tiff?|heic|heif|ico)$/i.test(f.name)); if (!files.length) return;
+  files = files.filter(f => isVid(f) || f.type.startsWith('image/') || /\.(jpe?g|jfif|png|gif|webp|avif|bmp|svg|tiff?|heic|heif|ico)$/i.test(f.name)); if (!files.length) return;
   const first = photos.length === 0; let bad = 0, extra = 0, heic = 0;
   for (const file of files){
-    if (photos.length >= 20){ extra++; continue; }
-    try{ const im = await loadPhoto(file); photos.push(shrink(im)); if (im.close) im.close(); }catch(err){ bad++; if (/\.hei[cf]$/i.test(file.name)) heic++; }
+    if (photos.length >= 20 || (isVid(file) && photos.filter(p => p.vid).length >= 6)){ extra++; continue; }
+    try{ if (isVid(file)) photos.push(await loadVideoItem(file)); else { const im = await loadPhoto(file); photos.push(shrink(im)); if (im.close) im.close(); } }catch(err){ bad++; if (/\.hei[cf]$/i.test(file.name)) heic++; }
   }
   if (first && photos.length > 1){ cfg.photoOnly = true; cfg.photoMode = 'plein'; if (cfg.bgDur==='texte') cfg.bgDur = '3'; fill(); }
   t = 0; refreshPhotos(); syncMusic();
-  if (bad || extra) say('Certaines images n\'ont pas été ajoutées', `${bad} illisible(s), ${extra} au-delà de la limite de 20.` + (heic ? ' Les photos HEIC (iPhone) ne sont pas lues par ce navigateur : enregistrez-les en JPG.' : ''));
+  if (bad || extra) say('Certaines images n\'ont pas été ajoutées', `${bad} illisible(s), ${extra} au-delà de la limite (20 médias, 6 vidéos au maximum).` + (heic ? ' Les photos HEIC (iPhone) ne sont pas lues par ce navigateur : enregistrez-les en JPG.' : ''));
   else if (first && photos.length > 1) say('Diaporama prêt', `${photos.length} photos, une par une. Changez « Durée par photo » pour aller plus vite ou plus lentement.`);
 };
 $('fLogo').onchange = async e => { if (!e.target.files[0]) return; try{ logo = await loadImg(e.target.files[0]); changed(); }catch(err){ say('Logo illisible','Utilisez un fichier JPG ou PNG.'); } };
@@ -1070,7 +1131,7 @@ async function render(progress){
     }
     const frames = Math.round(length*FPS);
     for (let f=0; f<frames; f++){
-      draw(f/FPS);
+      await seekAll(f/FPS); draw(f/FPS);
       const frame = new VideoFrame(cv, {timestamp:Math.round(f*1e6/FPS), duration:Math.round(1e6/FPS)});
       venc.encode(frame, {keyFrame:f % 60 === 0}); frame.close();
       await drain(venc, failed);
@@ -1088,7 +1149,7 @@ $('generate').onclick = async () => {
   const lock = v => document.querySelectorAll('.slide button,.slide input,.slide select,#settings button,#settings input,#settings select,#settings textarea,aside button,#quality,#play,#seek,#mute').forEach(el => el.disabled = v);
   try{
     dirty(); if (window.speechSynthesis) speechSynthesis.cancel();
-    exporting = true; stopMusic(); lock(true);
+    exporting = true; photos.forEach(p => p.vid && p.vid.pause()); stopMusic(); lock(true);
     $('progress').style.display = 'block'; $('progress').value = 0; $('ok').textContent = '⏳';
     const result = await render(v => { $('progress').value = v; say(`Génération en cours… ${Math.round(v*100)} %`, `Vidéo de ${clock(total())}. Ne fermez pas la page.`); });
     video = {file:new File([result.blob],'publicite.mp4',{type:'video/mp4'}), url:URL.createObjectURL(result.blob)};
