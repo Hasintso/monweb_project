@@ -156,7 +156,7 @@ input[type=number]{width:100%;background:var(--field);border:1px solid var(--lin
       <div><h3><label for="bgTr">⚡ Vitesse transition</label></h3><select id="bgTr"><option value="0.3">Rapide</option><option value="0.6">Normale</option><option value="1">Lente</option></select></div>
       <div><h3><label for="photoMode">▣ Affichage</label></h3><select id="photoMode"><option value="plein">Plein écran</option><option value="moitie">Moitié (paysage)</option></select></div>
     </div>
-    <div class="three"><div><h3><label for="art">🖌 Style dessin</label></h3><select id="art"><option value="none">Photo normale</option><option value="crayon">✏️ Dessin crayon</option><option value="encre">🖋 Dessin HD (encre)</option><option value="bd">🎨 Dessin animé (gros traits noirs)</option><option value="bdcouleur">🖍 Dessin animé (couleur)</option><option value="mangacolor">🖋 Manga couleur (encre + hachures)</option><option value="feueau">🔥💧 Feu et Eau</option><option value="vitrail">⛪ Vitrail (verre et plomb)</option><option value="neon">💜 Néon (lumière dans la nuit)</option><option value="manga">📖 Manga (noir et blanc tramé)</option><option value="mangaaction">💥 Manga action (lignes de vitesse)</option><option value="anime">🌟 Anime (couleur)</option><option value="aquarelle">🌸 Aquarelle</option><option value="relief">🧊 Relief 3D (effet)</option></select></div></div>
+    <div class="three"><div><h3><label for="art">🖌 Style dessin</label></h3><select id="art"><option value="none">Photo normale</option><option value="crayon">✏️ Dessin crayon</option><option value="encre">🖋 Dessin HD (encre)</option><option value="bd">🎨 Dessin animé (gros traits noirs)</option><option value="bdcouleur">🖍 Dessin animé (couleur)</option><option value="mangacolor">🖋 Manga couleur (encre + hachures)</option><option value="eau">💧 Eau</option><option value="feueau">🔥💧 Feu et Eau</option><option value="vitrail">⛪ Vitrail (verre et plomb)</option><option value="neon">💜 Néon (lumière dans la nuit)</option><option value="manga">📖 Manga (noir et blanc tramé)</option><option value="mangaaction">💥 Manga action (lignes de vitesse)</option><option value="anime">🌟 Anime (couleur)</option><option value="aquarelle">🌸 Aquarelle</option><option value="relief">🧊 Relief 3D (effet)</option></select></div></div>
     <h3 id="frLabel">🧍 Cadrage : toutes les photos</h3>
     <div class="hint">Cliquez sur une photo pour l'agrandir. Cliquez sur 🎯 sous une miniature pour ne cadrer que celle-ci (re-cliquez pour revenir à toutes).</div>
     <div class="three">
@@ -671,6 +671,22 @@ function feueau(s,w,h){   /* moitié flammes, moitié eau, frontière de vapeur 
   g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   return c;
 }
+function eau(s,w,h){   /* eau : dégradé bleu, ondulations et reflets sur toute l'image */
+  const [b,bg] = mk(w,h); bg.filter = 'contrast(1.2) saturate(1.2)'; bg.drawImage(s,0,0); bg.filter = 'none';
+  const src = bg.getImageData(0,0,w,h).data, [c,g] = mk(w,h), out = g.createImageData(w,h), p = out.data, K = 6/w;
+  const lum = (x,y) => { x = x<0?0:x>=w?w-1:x|0; y = y<0?0:y>=h?h-1:y|0; const o = (y*w+x)*4; return src[o]*.3 + src[o+1]*.59 + src[o+2]*.11; };
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++){
+    const u = x*K, v = y*K, o = (y*w+x)*4;
+    const sx = x + Math.sin(v*9 + fbm2(u*2,v*2)*8)*w*.006, ca = Math.pow(Math.abs(Math.sin(fbm2(u*3,v*3)*18)),10);
+    const l = Math.max(0,Math.min(255,lum(sx,y)*.88 + ca*70))|0;
+    p[o] = WATER[l*3]; p[o+1] = WATER[l*3+1]; p[o+2] = WATER[l*3+2]; p[o+3] = 255;
+  }
+  g.putImageData(out,0,0);
+  const [c2,g2] = mk(w,h); g2.drawImage(c,0,0);   /* halo lumineux */
+  g.globalCompositeOperation = 'screen'; g.globalAlpha = .35; g.filter = 'blur(' + Math.max(4,Math.round(w/70)) + 'px) brightness(1.1)'; g.drawImage(c2,0,0);
+  g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  return c;
+}
 function makeArt(ph, st){
   const k = Math.min(1, (ph.vid ? 640 : 1280)/Math.max(ph.width,ph.height)), w = Math.round(ph.width*k), h = Math.round(ph.height*k), s = flat(ph,w,h), [c,g] = mk(w,h);
   if (st==='manga' || st==='mangaaction'){
@@ -678,6 +694,7 @@ function makeArt(ph, st){
     if (st==='mangaaction') speed(g,w,h);
     Object.defineProperty(c,'fr',{get:() => ph.fr}); return c;
   }
+  if (st==='eau'){ const t = eau(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
   if (st==='feueau'){ const t = feueau(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
   if (st==='vitrail' || st==='neon'){ const t = st==='vitrail' ? vitrail(s,w,h) : neon(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
   if (st==='mangacolor'){ const t = mangacolor(s,w,h); Object.defineProperty(t,'fr',{get:() => ph.fr}); return t; }
